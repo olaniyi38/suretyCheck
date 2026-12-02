@@ -117,7 +117,7 @@ type ReviewedStatus = SuretyStatus.AwaitingReview | SuretyStatus.Accepted |
 
 export type SuretyDocument = SuretySlot & (
   | { status: SuretyStatus.AwaitingNomination | SuretyStatus.Declined | SuretyStatus.Replaced }
-  | { status: SuretyStatus.AwaitingSurety; lagId: string; suretyName: string; nominatedBy: NominatorSource }
+  | { status: SuretyStatus.AwaitingSurety | SuretyStatus.AgreementRecorded; lagId: string; suretyName: string; nominatedBy: NominatorSource }
   | { status: ReviewedStatus; checks: SuretyChecks; reference: string; outcome: Outcome }
 )
 

@@ -7,7 +7,6 @@ import type {
   DemoInboxMessage,
 } from "~/types/documents"
 import {
-  type ConfirmationResponse,
   NominationResultKind,
   NominatorSessionKind,
   type RejectReason,
@@ -16,7 +15,6 @@ import {
 } from "~/types/enums"
 import type { SuretyCheckRepository } from "../repository"
 import {
-  parseConfirmationSummary,
   parseAccessReceipt,
   parseCreatedCase,
   parseIdentityResponse,
@@ -123,16 +121,13 @@ export const review = {
       suretyPresentAndAgreed: true,
       updatedAt,
     }),
+  retrySuretyReview: (caseId: string, slot: number) =>
+    call<unknown>("retrySuretyReview", { caseId, slot }),
   decideSurety: (input: DecisionInput) => call<unknown>("decideSurety", input),
   handoffSurety: (input: HandoffInput) => call<unknown>("handoffSurety", input),
   markBondSigned: (caseId: string) =>
     call<unknown>("markBondSigned", { caseId }),
-  getConfirmation: (token: string) =>
-    call<unknown>("getConfirmation", { token }, true).then(
-      parseConfirmationSummary,
-    ),
-  respondToConfirmation: (token: string, response: ConfirmationResponse) =>
-    call<unknown>("respondToConfirmation", { token, response }, true),
+
 }
 
 export const supabaseRepository: SuretyCheckRepository = {

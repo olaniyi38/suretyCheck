@@ -26,6 +26,7 @@ export enum CaseStatus {
 export enum SuretyStatus {
   AwaitingNomination = "awaiting_nomination",
   AwaitingSurety = "awaiting_surety",
+  AgreementRecorded = "agreement_recorded",
   AwaitingReview = "awaiting_review",
   Declined = "declined",
   Accepted = "accepted",
@@ -74,6 +75,7 @@ export enum DemoMessageKind {
 export enum SlotUiState {
   AwaitingNomination = "awaiting_nomination",
   AwaitingSurety = "awaiting_surety",
+  AgreementRecorded = "agreement_recorded",
   AwaitingFaceCheck = "awaiting_face_check",
   CheckNeeded = "check_needed",
   HandoffRequired = "handoff_required",

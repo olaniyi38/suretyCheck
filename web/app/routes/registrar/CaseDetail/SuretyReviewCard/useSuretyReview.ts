@@ -105,6 +105,12 @@ export function useSuretyReview(
       return operation.then(() => {
         dismissReview()
         onChanged()
+      }, (error: unknown) => {
+        if (dialog.action === ReviewAction.Consent) {
+          dismissReview()
+          onChanged()
+        }
+        throw error
       })
     },
     [caseId, slot, dialog, dismissReview, onChanged, canAccept, photoFailed, photoKey],

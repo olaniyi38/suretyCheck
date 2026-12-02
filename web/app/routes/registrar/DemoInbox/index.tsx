@@ -8,13 +8,13 @@ import styles from "./styles.module.css"
 function messagePath(message: DemoInboxMessage): string | undefined {
   const candidate =
     message.path ??
-    message.body.match(/(?:https?:\/\/[^\s/]+)?\/(?:n|s)\/[A-Za-z0-9_-]+/)?.[0]
+    message.body.match(/(?:https?:\/\/[^\s/]+)?\/n\/[A-Za-z0-9_-]+/)?.[0]
   if (!candidate) return undefined
   try {
     const url = new URL(candidate, window.location.origin)
     if (
       url.origin !== window.location.origin ||
-      !/^\/(n|s)\/[A-Za-z0-9_-]+$/.test(url.pathname) ||
+      !/^\/(n)\/[A-Za-z0-9_-]+$/.test(url.pathname) ||
       url.search ||
       url.hash
     )
@@ -57,9 +57,7 @@ export default function DemoInbox() {
             <p>{message.body}</p>
             {path && (
               <Link to={path}>
-                {path.startsWith("/s/")
-                  ? "Open confirmation link"
-                  : "Open case link"}
+                Open case link
               </Link>
             )}
           </article>

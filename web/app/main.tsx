@@ -8,7 +8,6 @@ import { logoutRoutes } from "./routes/logout/routes"
 import { notFoundRoutes } from "./routes/not-found/routes"
 import { nominatorRoutes } from "./routes/nominator/routes"
 import { registrarRoutes } from "./routes/registrar/routes"
-import { suretyRoutes } from "./routes/surety/routes"
 import "./app.css"
 
 const router = supabaseConfigurationError
@@ -21,7 +20,6 @@ const router = supabaseConfigurationError
       loginRoutes,
       registrarRoutes,
       nominatorRoutes,
-      suretyRoutes,
       logoutRoutes,
       notFoundRoutes,
     ])

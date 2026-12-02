@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
 import Button from "~/components/Button"
 import StatusPill from "~/components/StatusPill"
+import { review } from "~/services/repository"
 import { IS_DEMO_MODE } from "~/lib/format"
 import type { SuretyDocument } from "~/types/documents"
 import { NominatorSource, StatusTone, SuretyStatus } from "~/types/enums"
@@ -25,7 +26,8 @@ interface Props {
 
 const STATUS_LABELS: Record<SuretyStatus, string> = {
   [SuretyStatus.AwaitingNomination]: "Awaiting nomination",
-  [SuretyStatus.AwaitingSurety]: "Awaiting surety’s confirmation",
+  [SuretyStatus.AwaitingSurety]: "Awaiting registry visit",
+  [SuretyStatus.AgreementRecorded]: "Identity check pending",
   [SuretyStatus.AwaitingReview]: "Awaiting face check",
   [SuretyStatus.Accepted]: "Accepted",
   [SuretyStatus.Rejected]: "Rejected",
@@ -49,6 +51,8 @@ export default function SuretyReviewCard({
   onNominate,
   nominationOpen,
 }: Props) {
+  const [retryError, setRetryError] = useState("")
+  const [retrying, setRetrying] = useState(false)
   const [photo, setPhoto] = useState<{ key: string; state: PhotoState }>()
   const { display, decision, nominationActor } = surety ?? {}
   const photoUrl = display?.photoUrl
@@ -90,6 +94,16 @@ export default function SuretyReviewCard({
     () => openReview(ReviewAction.Accept),
     [openReview],
   )
+
+  const handleRetry = useCallback(() => {
+    if (retrying) return
+    setRetrying(true)
+    setRetryError("")
+    review.retrySuretyReview(caseId, slot)
+      .then(onChanged)
+      .catch((error: unknown) => setRetryError(error instanceof Error ? error.message : "Identity check failed."))
+      .finally(() => setRetrying(false))
+  }, [caseId, slot, onChanged, retrying])
 
   const isEmpty = status === SuretyStatus.AwaitingNomination
   const isAccepted = status === SuretyStatus.Accepted
@@ -179,6 +193,10 @@ export default function SuretyReviewCard({
                 Confirm in person
               </Button>
             )}
+            {status === SuretyStatus.AgreementRecorded && (
+              <Button variant="outline" disabled={retrying} onClick={handleRetry}>Retry identity check</Button>
+            )}
+            {retryError && <p role="alert">{retryError}</p>}
             {canReview && (needsHandoff || demoPhotoFallback) && (
               <Button variant="outline" onClick={handleHandoff}>
                 Hand off

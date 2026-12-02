@@ -37,7 +37,8 @@ const CASE_STATUS_TONES: Record<CaseStatus, StatusTone> = {
 
 const NOMINATOR_SLOT_LABELS: Record<SlotUiState, string> = {
   [SlotUiState.AwaitingNomination]: "Awaiting nomination",
-  [SlotUiState.AwaitingSurety]: "Awaiting surety's confirmation",
+  [SlotUiState.AwaitingSurety]: "Awaiting registry visit",
+  [SlotUiState.AgreementRecorded]: "Registry is checking the surety",
   [SlotUiState.AwaitingFaceCheck]: "With the registry",
   [SlotUiState.CheckNeeded]: "Needs attention",
   [SlotUiState.NeedsAttention]: "Needs attention",
@@ -51,7 +52,8 @@ const NOMINATOR_SLOT_LABELS: Record<SlotUiState, string> = {
 
 const REGISTRAR_SLOT_LABELS: Record<SlotUiState, string> = {
   [SlotUiState.AwaitingNomination]: "Awaiting nomination",
-  [SlotUiState.AwaitingSurety]: "Awaiting surety",
+  [SlotUiState.AwaitingSurety]: "Awaiting registry visit",
+  [SlotUiState.AgreementRecorded]: "Identity check pending",
   [SlotUiState.AwaitingFaceCheck]: "Awaiting face check",
   [SlotUiState.CheckNeeded]: "Check needed",
   [SlotUiState.NeedsAttention]: "Needs attention",
@@ -66,6 +68,7 @@ const REGISTRAR_SLOT_LABELS: Record<SlotUiState, string> = {
 const NOMINATOR_SLOT_TONES: Record<SlotUiState, StatusTone> = {
   [SlotUiState.AwaitingNomination]: StatusTone.Neutral,
   [SlotUiState.AwaitingSurety]: StatusTone.Brand,
+  [SlotUiState.AgreementRecorded]: StatusTone.Attention,
   [SlotUiState.AwaitingFaceCheck]: StatusTone.Brand,
   [SlotUiState.CheckNeeded]: StatusTone.Attention,
   [SlotUiState.NeedsAttention]: StatusTone.Attention,
@@ -80,6 +83,7 @@ const NOMINATOR_SLOT_TONES: Record<SlotUiState, StatusTone> = {
 const REGISTRAR_SLOT_TONES: Record<SlotUiState, StatusTone> = {
   [SlotUiState.AwaitingNomination]: StatusTone.Neutral,
   [SlotUiState.AwaitingSurety]: StatusTone.Brand,
+  [SlotUiState.AgreementRecorded]: StatusTone.Attention,
   [SlotUiState.AwaitingFaceCheck]: StatusTone.Brand,
   [SlotUiState.CheckNeeded]: StatusTone.Attention,
   [SlotUiState.NeedsAttention]: StatusTone.Attention,
@@ -93,7 +97,7 @@ const REGISTRAR_SLOT_TONES: Record<SlotUiState, StatusTone> = {
 
 const NOMINATOR_SLOT_NOTES: Partial<Record<SlotUiState, string>> = {
   [SlotUiState.AwaitingSurety]:
-    "A confirmation link has been sent to the phone registered with LASRRA.",
+    "The surety should attend the registry.",
   [SlotUiState.AwaitingFaceCheck]: "The registry is checking this surety's record.",
   [SlotUiState.CheckNeeded]: "The registry is checking this surety's record.",
   [SlotUiState.NeedsAttention]: "The registry needs to check this surety's record.",
@@ -119,6 +123,8 @@ export function getSlotUiState(surety: SuretyDocument): SlotUiState {
   switch (surety.status) {
     case SuretyStatus.AwaitingNomination:
       return SlotUiState.AwaitingNomination
+    case SuretyStatus.AgreementRecorded:
+      return SlotUiState.AgreementRecorded
     case SuretyStatus.AwaitingSurety:
       return SlotUiState.AwaitingSurety
     case SuretyStatus.Declined:

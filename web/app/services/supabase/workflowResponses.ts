@@ -389,6 +389,7 @@ function isSuretyDocument(value: unknown): value is SuretyDocument {
     case SuretyStatus.Replaced:
       return true
     case SuretyStatus.AwaitingSurety:
+    case SuretyStatus.AgreementRecorded:
       return typeof value.lagId === "string" && typeof value.suretyName === "string" &&
         nominationSources.has(value.nominatedBy)
     case SuretyStatus.AwaitingReview:

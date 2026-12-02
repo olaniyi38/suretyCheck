@@ -1,4 +1,5 @@
 import InlineAlert from "~/components/InlineAlert"
+import SuretyPhoto from "~/components/SuretyPhoto"
 import StatusPill from "~/components/StatusPill"
 import type { SuretyDocument } from "~/types/documents"
 import { AlertTone, Outcome, StatusTone } from "~/types/enums"
@@ -56,20 +57,17 @@ export default function Evidence({
       )}
       {checks && (
         <div className={styles.evidence}>
-          {photoUrl && (
-            <img
-              key={photoKey}
-              className={styles.photo}
-              src={photoUrl}
-              alt="LASRRA record"
-              onLoad={onPhotoLoad}
-              onError={onPhotoError}
-            />
-          )}
+          <SuretyPhoto
+            key={photoKey}
+            className={styles.photo}
+            src={photoUrl}
+            onPhotoLoad={onPhotoLoad}
+            onPhotoError={onPhotoError}
+          />
           <dl className={styles.facts}>
             <div>
-              <dt>LASRRA street</dt>
-              <dd>{display?.street ?? "Unavailable"}</dd>
+              <dt>LASRRA address</dt>
+              <dd>{display?.fullAddress || "Unavailable"}</dd>
             </div>
             <div>
               <dt>LASRRA LGA</dt>

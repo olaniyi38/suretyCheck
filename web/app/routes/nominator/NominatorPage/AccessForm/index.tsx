@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from "react"
-import { Form } from "react-router"
+import { Form, useNavigation } from "react-router"
 import { ChevronRight, Lock } from "lucide-react"
+import Spinner from "~/components/Spinner"
 import AccessCodeInput from "~/components/AccessCodeInput"
 import Button from "~/components/Button"
 import DemoModeNote from "~/components/DemoModeNote"
@@ -17,6 +18,8 @@ interface AccessFormProps {
 const CODE_LENGTH = 6
 
 const AccessForm = ({ attemptsLeft, unlockResult }: AccessFormProps) => {
+  const navigation = useNavigation()
+  const isSubmitting = navigation.state !== "idle" && navigation.formData?.get("intent") === NominatorIntent.Unlock
   const [code, setCode] = useState("")
   const [formError, setFormError] = useState("")
 
@@ -27,6 +30,10 @@ const AccessForm = ({ attemptsLeft, unlockResult }: AccessFormProps) => {
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
+      if (isSubmitting) {
+        event.preventDefault()
+        return
+      }
       if (code.length !== CODE_LENGTH) {
         event.preventDefault()
         setFormError("Enter all six digits.")
@@ -35,7 +42,7 @@ const AccessForm = ({ attemptsLeft, unlockResult }: AccessFormProps) => {
 
       setFormError("")
     },
-    [code],
+    [code, isSubmitting],
   )
 
   const isWrongCode = unlockResult?.kind === UnlockResultKind.WrongCode
@@ -79,8 +86,9 @@ const AccessForm = ({ attemptsLeft, unlockResult }: AccessFormProps) => {
             </div>
           )}
 
-          <Button className={styles.accessSubmit} type="submit" variant="brand">
-            Continue
+          <Button className={styles.accessSubmit} type="submit" variant="brand" disabled={isSubmitting}>
+            {isSubmitting && <Spinner size={18} inverse />}
+            {isSubmitting ? "Checking code…" : "Continue"}
             <ChevronRight className={styles.accessSubmitIcon} aria-hidden="true" />
           </Button>
         </Form>

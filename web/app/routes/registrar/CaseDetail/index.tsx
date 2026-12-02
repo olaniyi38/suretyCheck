@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState } from "react"
 import {
   Link,
   useLoaderData,
+  useLocation,
   useRevalidator,
   type LoaderFunctionArgs,
 } from "react-router"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import InlineAlert from "~/components/InlineAlert"
 import ProgressSegments from "~/components/ProgressSegments"
 import StatusPill from "~/components/StatusPill"
-import { formatNaira } from "~/lib/format"
+import { formatBailDate, formatNaira } from "~/lib/format"
 import { getCourtLabel } from "~/lib/status"
 import { requireRegistrar } from "~/services/auth"
 import { review } from "~/services/repository"
@@ -18,6 +20,7 @@ import SuretyReviewCard from "./SuretyReviewCard"
 import NominationPanel from "./NominationPanel"
 import NominationHistory from "./NominationHistory"
 import ReissueAccess from "./ReissueAccess"
+import RemoveNominator from "./RemoveNominator"
 import styles from "./styles.module.css"
 
 const STAGES = [
@@ -42,6 +45,10 @@ export async function caseDetailLoader({ params }: LoaderFunctionArgs) {
 export default function CaseDetail() {
   const { caseDocument, sureties, nominationHistory } = useLoaderData<typeof caseDetailLoader>()
   const { revalidate } = useRevalidator()
+  const location = useLocation()
+  const returnTo = typeof location.state?.returnTo === "string" && /^\/app\/cases(?:\?|$)/.test(location.state.returnTo)
+    ? location.state.returnTo
+    : "/app/cases"
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
@@ -61,7 +68,7 @@ export default function CaseDetail() {
   }, [caseDocument.id])
 
   const handleChanged = useCallback(() => {
-    void revalidate()
+    return revalidate()
   }, [revalidate])
   const handleSign = () => {
     if (busy || !verified) return
@@ -76,7 +83,7 @@ export default function CaseDetail() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} to="/app/cases">
+      <Link className={styles.back} to={returnTo}>
         ← Back to requests
       </Link>
       <header className={styles.caseHeader}>
@@ -92,7 +99,16 @@ export default function CaseDetail() {
           <p className={styles.muted}>{getCourtLabel(caseDocument.court)}</p>
         </div>
         <div className={styles.actions}>
-          {!closed && <ReissueAccess key={caseDocument.id} caseId={caseDocument.id} onChanged={handleChanged} />}
+          {!closed && <ReissueAccess key={caseDocument.id} caseId={caseDocument.id} hasNominator={Boolean(caseDocument.nominator)} onChanged={handleChanged} />}
+          {!closed && (
+            <RemoveNominator
+              caseId={caseDocument.id}
+              caseUpdatedAt={caseDocument.updatedAt}
+              nominator={caseDocument.nominator}
+              sureties={sureties}
+              onChanged={handleChanged}
+            />
+          )}
           {(verified || closed) && (
             <Link className={styles.reportLink} to={`${casePath}/report`}>
               View verification report
@@ -113,9 +129,7 @@ export default function CaseDetail() {
         <div>
           <dt>Bail granted</dt>
           <dd>
-            {new Date(caseDocument.bailGrantedAt).toLocaleDateString("en-NG", {
-              dateStyle: "medium",
-            })}
+            {formatBailDate(caseDocument.bailGrantedAt)}
           </dd>
         </div>
         <div>
@@ -139,6 +153,14 @@ export default function CaseDetail() {
           />
         </div>
       </dl>
+      {caseDocument.nominator && (
+        <dl className={styles.summary}>
+          <div><dt>Nominator</dt><dd>{caseDocument.nominator.name}</dd></div>
+          <div><dt>Relationship</dt><dd>{caseDocument.nominator.relationship}</dd></div>
+          <div><dt>Phone</dt><dd>{caseDocument.nominator.phone}</dd></div>
+          {caseDocument.nominator.email && <div><dt>Email</dt><dd>{caseDocument.nominator.email}</dd></div>}
+        </dl>
+      )}
       <ol className={styles.stages} aria-label="Case progress">
         {STAGES.map(({ status, label }, index) => (
           <li
@@ -197,7 +219,8 @@ export default function CaseDetail() {
       {verified && (
         <div className={styles.actions}>
           <Button variant="brand" disabled={busy} onClick={handleSign}>
-            Mark bond signed
+            {busy && <Spinner size={18} inverse />}
+            {busy ? "Signing…" : "Mark bond signed"}
           </Button>
         </div>
       )}

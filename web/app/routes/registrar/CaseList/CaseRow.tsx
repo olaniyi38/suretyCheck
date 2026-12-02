@@ -1,4 +1,4 @@
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 import ProgressSegments from "~/components/ProgressSegments"
 import StatusPill from "~/components/StatusPill"
 import { getProgressLabel } from "~/lib/status"
@@ -10,10 +10,11 @@ interface CaseRowProps {
 }
 
 const CaseRow = ({ item }: CaseRowProps) => {
+  const location = useLocation()
   return (
     <tr className={styles.row}>
       <td>
-        <Link className={styles.chargeNumber} to={`/app/cases/${item.caseId}`}>{item.chargeNo}</Link>
+        <Link className={styles.chargeNumber} to={`/app/cases/${item.caseId}`} state={{ returnTo: location.pathname + location.search }}>{item.chargeNo}</Link>
       </td>
       <td>
         <span className={styles.defendant}>{item.defendantName}</span>
@@ -36,9 +37,7 @@ const CaseRow = ({ item }: CaseRowProps) => {
         <span className={styles.bail}>{item.bailGrantedLabel}</span>
       </td>
       <td>
-        <span className={styles.control}>
-          <Link to={`/app/cases/${item.caseId}`}>View case</Link>
-        </span>
+        <time className={styles.bail} dateTime={new Date(item.createdAt).toISOString()}>{item.createdAtLabel}</time>
       </td>
     </tr>
   )

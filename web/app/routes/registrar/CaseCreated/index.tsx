@@ -27,8 +27,7 @@ const CaseCreated = () => {
 
       <h1 className={styles.title}>Surety request created</h1>
       <p className={styles.subtitle}>
-        The case has been created. Share the access details with the person
-        arranging the sureties.
+        {created.deliveryMessage}
       </p>
 
       <article className={styles.card}>

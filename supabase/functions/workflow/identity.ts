@@ -6,6 +6,7 @@ const timeoutMs = 8000;
 export interface Identity {
   fullName: string;
   phone: string;
+  email: string;
   verified: boolean;
   address: string;
   photoUrl: string;
@@ -68,6 +69,7 @@ export async function lookupIdentity(id: string): Promise<Identity | null> {
     return {
       fullName,
       phone: typeof data.phone_number === "string" ? data.phone_number : "",
+      email: typeof data.email === "string" ? data.email : "",
       verified: data.verification_status === true,
       address: typeof data.address === "string" ? data.address : "",
       photoUrl:

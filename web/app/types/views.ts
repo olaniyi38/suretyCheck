@@ -16,7 +16,10 @@ export interface CaseListItemView {
   suretiesRequired: number
   statusLabel: string
   statusTone: StatusTone
+  bailGrantedAt: number
   bailGrantedLabel: string
+  createdAt: number
+  createdAtLabel: string
 }
 
 export interface CaseSummaryView {
@@ -38,10 +41,12 @@ export interface CreatedCaseView {
   suretiesRequired: number
   nominatorLink: string
   accessCode: string
+  deliveryMessage: string
 }
 
 export interface NominatorSlotView {
   slot: number
+  suretyName?: string
   state: SlotUiState
   statusLabel: string
   tone: StatusTone
@@ -51,6 +56,7 @@ export interface NominatorSlotView {
 
 export interface NominatorCaseView {
   caseId: string
+  nominatorRequired: boolean
   summary: CaseSummaryView
   slots: NominatorSlotView[]
 }
@@ -83,13 +89,28 @@ export interface UnlockResult {
 export interface NominationResult {
   kind: NominationResultKind
   message?: string
+  info?: string
 }
 
-export interface SuretyIdentitySummary {
+interface SuretyIdentityBase {
   lagId: string
   fullName: string
+}
+
+export interface PublicSuretyIdentitySummary extends SuretyIdentityBase {
+  kind: "public"
   maskedPhone: string
 }
+
+export interface RegistrarSuretyIdentitySummary extends SuretyIdentityBase {
+  kind: "registrar"
+  fullAddress: string
+  phone: string
+  email: string
+  photoUrl: string
+}
+
+export type SuretyIdentitySummary = PublicSuretyIdentitySummary | RegistrarSuretyIdentitySummary
 
 export interface RegistrarSession {
   email: string

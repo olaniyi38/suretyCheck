@@ -51,6 +51,7 @@ type UnlockResponse =
   | {
       kind: UnlockResultKind.Unlocked
       caseId: string
+      nominatorRequired: boolean
       summary: UnlockSummary
       slots: NominatorStatusSlot[]
     }
@@ -118,6 +119,7 @@ function isPublicSlot(value: unknown): value is NominatorStatusSlot {
     Number.isSafeInteger(value.slot) &&
     slotStates.has(value.state) &&
     typeof value.canReplace === "boolean" &&
+    (value.suretyName === undefined || typeof value.suretyName === "string") &&
     (value.reason === undefined || typeof value.reason === "string")
   )
 }
@@ -147,15 +149,16 @@ export function parseUnlockResponse(value: unknown): UnlockResponse {
         }
         break
       case UnlockResultKind.Unlocked: {
-        const { caseId, summary, projection } = value
+        const { caseId, summary, projection, nominatorRequired } = value
         if (
           typeof caseId === "string" &&
+          typeof nominatorRequired === "boolean" &&
           isUnlockSummary(summary) &&
           isRecord(projection) &&
           Array.isArray(projection.slots) &&
           projection.slots.every(isPublicSlot)
         ) {
-          return { kind: value.kind, caseId, summary, slots: projection.slots }
+          return { kind: value.kind, caseId, nominatorRequired, summary, slots: projection.slots }
         }
         break
       }
@@ -173,11 +176,22 @@ export function parseNominationResponse(value: unknown): NominationResult {
     isRecord(value) &&
     (value.kind === NominationResultKind.Confirmed ||
       value.kind === NominationResultKind.NotConfirmed) &&
-    (value.message === undefined || typeof value.message === "string")
+    (value.message === undefined || typeof value.message === "string") &&
+    (value.info === undefined || typeof value.info === "string")
   ) {
-    return { kind: value.kind, message: value.message }
+    return { kind: value.kind, message: value.message, info: value.info }
   }
   throw new Error("Invalid nomination response.")
+}
+
+/** Validates the first-writer nominator details response.
+ * @param value Untrusted workflow result.
+ * @return Nothing when the saved state is valid.
+ */
+export function parseNominatorDetailsResponse(value: unknown): void {
+  if (!isRecord(value) || value.nominatorRequired !== false) {
+    throw new Error("Invalid nominator details response.")
+  }
 }
 
 /** Parses the permitted identity preview after a lookup.
@@ -197,12 +211,22 @@ export function parseIdentityResponse(
       isRecord(identity) &&
       typeof identity.lagId === "string" &&
       typeof identity.fullName === "string" &&
-      typeof identity.maskedPhone === "string"
+      ((typeof identity.maskedPhone === "string" && Object.keys(identity).every((key) => ["lagId", "fullName", "maskedPhone"].includes(key))) ||
+        (typeof identity.phone === "string" && typeof identity.email === "string" &&
+          typeof identity.address === "string" && typeof identity.photoUrl === "string" &&
+          (!identity.photoUrl || /^https:\/\//.test(identity.photoUrl))))
     ) {
+      if (typeof identity.maskedPhone === "string") {
+        return { kind: "public", lagId: identity.lagId, fullName: identity.fullName, maskedPhone: identity.maskedPhone }
+      }
       return {
+        kind: "registrar",
         lagId: identity.lagId,
         fullName: identity.fullName,
-        maskedPhone: identity.maskedPhone,
+        phone: identity.phone as string,
+        email: identity.email as string,
+        fullAddress: identity.address as string,
+        photoUrl: identity.photoUrl as string,
       }
     }
   }
@@ -248,13 +272,13 @@ function isCaseDocument(value: unknown): value is CaseDocument {
     value.courtAreaLgas.every(isLgaRef) &&
     isRecord(defendant) &&
     typeof defendant.fullName === "string" &&
-    isRecord(nominator) &&
-    typeof nominator.name === "string" &&
-    typeof nominator.phone === "string" &&
-    (nominator.email === undefined || typeof nominator.email === "string") &&
-    Object.values(Relationship).some(
-      (relationship) => relationship === nominator.relationship,
-    ) &&
+    (nominator === undefined || (
+      isRecord(nominator) &&
+      typeof nominator.name === "string" &&
+      typeof nominator.phone === "string" &&
+      (nominator.email === undefined || typeof nominator.email === "string") &&
+      Object.values(Relationship).some((relationship) => relationship === nominator.relationship)
+    )) &&
     typeof value.createdBy === "string" &&
     typeof value.createdAt === "number" &&
     typeof value.updatedAt === "number" &&
@@ -328,6 +352,7 @@ function isSuretyDisplay(value: unknown): value is SuretyDisplay {
     typeof value.maskedPhone === "string" && typeof value.registeredYear === "string" &&
     (value.addressLga === null || typeof value.addressLga === "string") &&
     typeof value.street === "string" &&
+    (value.fullAddress === undefined || typeof value.fullAddress === "string") &&
     (value.photoUrl === undefined || (typeof value.photoUrl === "string" && value.photoUrl.startsWith("https://")))
 }
 
@@ -339,6 +364,7 @@ function isSuretyDecision(value: unknown): value is SuretyDecision {
   return isRecord(value) && typeof value.decidedBy === "string" && typeof value.decidedAt === "number" &&
     (value.decidedByName === undefined || typeof value.decidedByName === "string") &&
     (value.faceChecked === undefined || typeof value.faceChecked === "boolean") &&
+    (value.identityMethod === undefined || value.identityMethod === "lasrra_photo" || value.identityMethod === "presented_identification") &&
     (value.photoUnavailable === undefined || typeof value.photoUnavailable === "boolean") &&
     (value.note === undefined || typeof value.note === "string") &&
     (value.explanation === undefined || typeof value.explanation === "string") &&
@@ -407,16 +433,25 @@ function isSuretyDocument(value: unknown): value is SuretyDocument {
  * @return Whether the preserved outcome and attribution can be displayed.
  */
 function isNominationHistoryEntry(value: unknown): value is NominationHistoryEntry {
+  const archivedStatus = isRecord(value) && Object.values(SuretyStatus).some((status) =>
+    status !== SuretyStatus.AwaitingNomination && status !== SuretyStatus.Replaced && status === value.status,
+  )
   return (
     isRecord(value) &&
     Number.isInteger(value.id) && Number.isInteger(value.slot) &&
-    (value.status === SuretyStatus.Declined || value.status === SuretyStatus.Rejected ||
-      value.status === SuretyStatus.HandedOff) &&
+    archivedStatus &&
     hasNominationAttribution(value) &&
+    (value.decision === undefined || isSuretyDecision(value.decision)) &&
+    (value.handoff === undefined || (isRecord(value.handoff) && typeof value.handoff.reason === "string" &&
+      typeof value.handoff.by === "string" && typeof value.handoff.byName === "string" &&
+      typeof value.handoff.at === "number" &&
+      (value.handoff.photoUnavailable === undefined || typeof value.handoff.photoUnavailable === "boolean"))) &&
     (value.reason === undefined || typeof value.reason === "string") &&
     (value.rejectionReason === undefined || rejectionReasons.has(value.rejectionReason)) &&
     (value.resolvedBy === undefined || typeof value.resolvedBy === "string") &&
-    (value.resolvedAt === undefined || typeof value.resolvedAt === "number")
+    (value.resolvedAt === undefined || typeof value.resolvedAt === "number") &&
+    (value.removedBy === undefined || typeof value.removedBy === "string") &&
+    (value.removedAt === undefined || typeof value.removedAt === "number")
   )
 }
 

@@ -5,6 +5,14 @@ const NAIRA_FORMATTER = new Intl.NumberFormat("en-NG", {
 })
 
 const NAIRA_SYMBOL = "₦"
+const LAGOS_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", year: "numeric",
+})
+const LAGOS_YEAR_FORMATTER = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", year: "numeric" })
+const LAGOS_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true,
+})
+const BAIL_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" })
 
 /** Marks whether the demo backend and its simulated messages are active. */
 export const IS_DEMO_MODE = true
@@ -17,6 +25,30 @@ export const IS_DEMO_MODE = true
  */
 export function formatNaira(amountNaira: number): string {
   return `${NAIRA_SYMBOL}${NAIRA_FORMATTER.format(amountNaira)}`
+}
+
+/**
+ * Formats an event timestamp in Lagos time.
+ * @param millis The event timestamp.
+ * @return The formatted date and time.
+ */
+export function formatLagosDateTime(millis: number): string {
+  const parts = LAGOS_DATE_FORMATTER.formatToParts(millis)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? ""
+  const year = part("year")
+  const showYear = year !== LAGOS_YEAR_FORMATTER.format(Date.now())
+  const date = `${part("weekday")}, ${part("day")} ${part("month")}${showYear ? ` ${year}` : ""}`
+  const time = LAGOS_TIME_FORMATTER.format(millis).toUpperCase()
+  return `${date} · ${time}`
+}
+
+/**
+ * Formats a bail date using the same local calendar date used by the form.
+ * @param millis The stored date-only timestamp.
+ * @return The calendar date with year.
+ */
+export function formatBailDate(millis: number): string {
+  return BAIL_DATE_FORMATTER.format(millis)
 }
 
 /**

@@ -2,7 +2,7 @@ import { replace, type ActionFunctionArgs } from "react-router"
 import { toCreatedCase } from "~/lib/caseViews"
 import { toMillisFromDateInput } from "~/lib/dates"
 import { deserialiseLgaRefs } from "~/lib/lgaSerialisation"
-import { hasErrors, normalisePhone, validateCreateCase } from "~/lib/validation"
+import { hasErrors, normalisePhone, parseBondAmount, validateCreateCase } from "~/lib/validation"
 import { requireRegistrar } from "~/services/auth"
 import { repository } from "~/services/repository"
 import { CourtId, CreateCaseField, Relationship } from "~/types/enums"
@@ -27,9 +27,10 @@ export function newCaseAction({
     .then(() => request.formData())
     .then((formData) => {
       const values = parseCreateCaseFormData(formData)
-      const fieldErrors = validateCreateCase(values)
+      const bondAmountNaira = parseBondAmount(values.bondAmountNaira)
+      const fieldErrors = validateCreateCase(values, bondAmountNaira)
 
-      if (hasErrors(fieldErrors)) {
+      if (hasErrors(fieldErrors) || bondAmountNaira === null) {
         return { fieldErrors }
       }
 
@@ -42,23 +43,26 @@ export function newCaseAction({
         }
       }
 
+      const nominatorIsProvided = Boolean(
+        values.nominatorName.trim() || values.nominatorRelationship || values.nominatorPhone.trim() || values.nominatorEmail.trim(),
+      )
       const input: CreateCaseInput = {
         court: values.court as CourtId,
         courtAreaLgas: deserialiseLgaRefs(values.courtAreaLgas),
         chargeNo: values.chargeNo.trim(),
         bailGrantedAt,
-        bondAmountNaira: Number(values.bondAmountNaira.trim()),
+        bondAmountNaira,
         suretiesRequired: Number(values.suretiesRequired),
         defendant: {
           fullName: values.defendantName.trim(),
           custodyFacility: values.custodyFacility.trim() || undefined,
         },
-        nominator: {
+        ...(nominatorIsProvided ? {nominator: {
           name: values.nominatorName.trim(),
           relationship: values.nominatorRelationship as Relationship,
           phone: normalisePhone(values.nominatorPhone),
           email: values.nominatorEmail.trim() || undefined,
-        },
+        }} : {}),
       }
 
       return repository.createCase(input).then((record) => {

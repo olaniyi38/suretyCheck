@@ -11,8 +11,7 @@ import type {
   NominatorCaseView,
   NominatorSlotView,
 } from "~/types/views"
-import { nowMillis } from "./dates"
-import { formatNaira, formatRelativeDay } from "./format"
+import { formatBailDate, formatLagosDateTime, formatNaira } from "./format"
 import {
   getBailTerms,
   getCaseStatusLabel,
@@ -27,13 +26,9 @@ import {
  * Derives one registrar table row from a stored case.
  *
  * @param caseDoc - The stored case document.
- * @param referenceMillis - The instant used for the relative bail date.
  * @return The row view model.
  */
-export function toCaseListItem(
-  caseDoc: CaseDocument,
-  referenceMillis: number = nowMillis(),
-): CaseListItemView {
+export function toCaseListItem(caseDoc: CaseDocument): CaseListItemView {
   return {
     caseId: caseDoc.id,
     chargeNo: caseDoc.chargeNo,
@@ -43,7 +38,10 @@ export function toCaseListItem(
     suretiesRequired: caseDoc.suretiesRequired,
     statusLabel: getCaseStatusLabel(caseDoc.status),
     statusTone: getCaseStatusTone(caseDoc.status),
-    bailGrantedLabel: formatRelativeDay(caseDoc.bailGrantedAt, referenceMillis),
+    bailGrantedAt: caseDoc.bailGrantedAt,
+    bailGrantedLabel: formatBailDate(caseDoc.bailGrantedAt),
+    createdAt: caseDoc.createdAt,
+    createdAtLabel: formatLagosDateTime(caseDoc.createdAt),
   }
 }
 
@@ -90,6 +88,11 @@ export function toCreatedCase(
     suretiesRequired: summary.suretiesRequired,
     nominatorLink: `${origin}/n/${token}`,
     accessCode,
+    deliveryMessage: caseDoc.nominator?.phone && caseDoc.nominator.email
+      ? "Request created. The demo inbox contains the nominator’s link by SMS and access code by email."
+      : caseDoc.nominator?.phone
+        ? "Request created. The demo inbox contains the nominator’s link by SMS. Share the access code separately."
+        : "Request created. Copy the link and access code to share access.",
   }
 }
 
@@ -107,6 +110,7 @@ export function toNominatorSlot(statusSlot: NominatorStatusSlot): NominatorSlotV
       : SlotAction.None
   return {
     slot: statusSlot.slot,
+    suretyName: statusSlot.suretyName,
     state: statusSlot.state,
     statusLabel: getSlotLabel(statusSlot.state, SlotRole.Nominator),
     tone: getSlotTone(statusSlot.state, SlotRole.Nominator),
@@ -133,6 +137,7 @@ export function toNominatorCase(
 
   return {
     caseId: caseDoc.id,
+    nominatorRequired: statusDoc.nominatorRequired ?? false,
     summary: toCaseSummary(caseDoc),
     slots,
   }

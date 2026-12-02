@@ -16,15 +16,17 @@ import {
 import type { NominatorActionData, NominatorPageData } from "./action"
 import AccessForm from "./AccessForm"
 import NominationForm from "./NominationForm"
+import NominatorDetailsForm from "./NominatorDetailsForm"
+import LoadFailure from "./LoadFailure"
 import styles from "./styles.module.css"
 
 const NominatorPage = () => {
-  const { session } = useLoaderData<NominatorPageData>()
+  const { session, loadError } = useLoaderData<NominatorPageData>()
   const actionData = useActionData<NominatorActionData>()
   const { token = "" } = useParams()
   const [openSlot, setOpenSlot] = useState<number | null>(null)
 
-  useWorkflowRefresh(session.kind === NominatorSessionKind.Unlocked)
+  useWorkflowRefresh(session?.kind === NominatorSessionKind.Unlocked)
 
   const handleOpenSlot = useCallback((slot: number) => {
     setOpenSlot(slot)
@@ -42,6 +44,10 @@ const NominatorPage = () => {
       setOpenSlot(null)
     }
   }, [actionData])
+
+  if (!session) {
+    return <LoadFailure message={loadError} />
+  }
 
   if (session.kind === NominatorSessionKind.Invalid) {
     return (
@@ -101,6 +107,26 @@ const NominatorPage = () => {
 
   const { caseView } = session
 
+  if (caseView.nominatorRequired) {
+    const errors = actionData?.intent === NominatorIntent.SaveDetails
+      ? actionData.nominatorDetailsErrors
+      : undefined
+    return (
+      <div className={styles.page}>
+        <p className={styles.eyebrow}>Surety request</p>
+        <div className={styles.layout}>
+          <div className={styles.summaryColumn}>
+            <CaseSummaryCard summary={caseView.summary} />
+          </div>
+          <div className={styles.slotsColumn}>
+            <NominatorDetailsForm errors={errors} />
+            <div className={styles.demoNote}><DemoModeNote /></div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.page}>
       <p className={styles.eyebrow}>Surety request</p>
@@ -130,6 +156,7 @@ const NominatorPage = () => {
                   <SuretySlotCard
                     slotNumber={slot.slot}
                     statusLabel={slot.statusLabel}
+                    suretyName={slot.suretyName}
                     tone={slot.tone}
                     note={slot.note}
                     actionLabel={getSlotActionLabel(slot.action)}
@@ -148,7 +175,6 @@ const NominatorPage = () => {
                       title={formTitle}
                       replace={slot.action === SlotAction.Replace}
                       lagIdError={slotActionData?.lagIdError}
-                      contactErrors={slotActionData?.contactErrors}
                       nominationResult={slotActionData?.nominationResult}
                       onCancel={handleCloseSlot}
                     />

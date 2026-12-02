@@ -8,7 +8,6 @@ import { acceptanceError, type PhotoReview } from "./photoReview"
 interface ReviewDialogState {
   action: ReviewAction
   reference?: string
-  updatedAt?: number
   photoUnavailable: boolean
   photoKey: string
 }
@@ -26,10 +25,9 @@ function submitReview(
   dialog: ReviewDialogState,
   values: DecisionValues,
 ) {
-  const { reference, updatedAt, photoUnavailable } = dialog
+  const { reference, photoUnavailable } = dialog
+  if (!reference) return Promise.reject(new Error("This review has changed. Refresh the case and try again."))
   switch (dialog.action) {
-    case ReviewAction.Consent:
-      return review.confirmInPerson(caseId, slot, updatedAt)
     case ReviewAction.Handoff:
       return review.handoffSurety({
         caseId,
@@ -76,18 +74,17 @@ export function useSuretyReview(
   slot: number,
   surety: SuretyDocument | undefined,
   { canAccept, photoFailed, photoKey }: PhotoReview,
-  onChanged: () => void,
+  onChanged: () => void | Promise<void>,
 ) {
   const [dialog, setDialog] = useState<ReviewDialogState>()
   const reference = surety?.reference
-  const updatedAt = surety?.updatedAt
 
   const openReview = useCallback(
     (action: ReviewAction) => {
       if (action === ReviewAction.Accept && !canAccept) return
-      setDialog({ action, reference, updatedAt, photoKey, photoUnavailable: photoFailed })
+      setDialog({ action, reference, photoKey, photoUnavailable: photoFailed })
     },
-    [reference, updatedAt, photoKey, photoFailed, canAccept],
+    [reference, photoKey, photoFailed, canAccept],
   )
 
   const dismissReview = useCallback(() => setDialog(undefined), [])
@@ -103,13 +100,8 @@ export function useSuretyReview(
       }
       const operation = submitReview(caseId, slot, dialog, values)
       return operation.then(() => {
-        dismissReview()
-        onChanged()
+        return Promise.resolve(onChanged()).then(dismissReview)
       }, (error: unknown) => {
-        if (dialog.action === ReviewAction.Consent) {
-          dismissReview()
-          onChanged()
-        }
         throw error
       })
     },

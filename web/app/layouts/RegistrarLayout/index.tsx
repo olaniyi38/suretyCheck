@@ -1,6 +1,8 @@
+import Spinner from "~/components/Spinner"
+import LoadingState from "~/components/LoadingState"
 import { useWorkflowRefresh } from "~/hooks/useWorkflowRefresh"
 import { isLocalSupabase } from "~/lib/supabase"
-import { Form, NavLink, Outlet, useLoaderData } from "react-router"
+import { Form, NavLink, Outlet, useLoaderData, useLocation, useNavigation } from "react-router"
 import { FileText, Inbox, LogOut } from "lucide-react"
 import BrandLogo from "~/components/BrandLogo"
 import { getInitials } from "~/lib/format"
@@ -30,6 +32,12 @@ export function registrarLayoutLoader(): Promise<RegistrarLayoutData> {
 const RegistrarLayout = () => {
   const { session, inboxCount } = useLoaderData<RegistrarLayoutData>()
   useWorkflowRefresh()
+
+  const navigation = useNavigation()
+  const location = useLocation()
+  const signingOut = navigation.state !== "idle" && navigation.formAction === "/logout"
+  const navigating = navigation.state === "loading" && !navigation.formMethod &&
+    navigation.location?.pathname !== location.pathname
 
   return (
     <div className={styles.shell}>
@@ -77,9 +85,10 @@ const RegistrarLayout = () => {
               <button
                 className={styles.signOut}
                 type="submit"
-                aria-label="Sign out"
+                aria-label={signingOut ? "Signing out" : "Sign out"}
+                disabled={signingOut}
               >
-                <LogOut className={styles.signOutIcon} aria-hidden="true" />
+                {signingOut ? <Spinner size={18} /> : <LogOut className={styles.signOutIcon} aria-hidden="true" />}
               </button>
             </Form>
           </div>
@@ -87,7 +96,7 @@ const RegistrarLayout = () => {
       </header>
 
       <main className={styles.main}>
-        <Outlet />
+        {navigating ? <LoadingState /> : <Outlet />}
       </main>
 
       <footer className={styles.footer}>

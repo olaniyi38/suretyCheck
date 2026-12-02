@@ -1,12 +1,15 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router"
-import { hasErrors, validateNominationLagId, validateSuretyContact } from "~/lib/validation"
+import { hasErrors, normalisePhone, validateNominationLagId, validateNominatorDetails } from "~/lib/validation"
 import { repository } from "~/services/repository"
-import { NominationResultKind, NominatorIntent } from "~/types/enums"
+import { NominationResultKind, NominatorIntent, NominatorSessionKind, Relationship } from "~/types/enums"
 import type { NominationResult, NominatorSession, UnlockResult } from "~/types/views"
 
 export interface NominatorPageData {
-  session: NominatorSession
+  session?: NominatorSession
+  loadError?: string
 }
+
+const NOMINATOR_LOAD_ERROR = "We couldn’t load this surety request. Try again."
 
 export interface NominatorActionData {
   intent: NominatorIntent
@@ -15,6 +18,7 @@ export interface NominatorActionData {
   nominationResult?: NominationResult
   lagIdError?: string
   contactErrors?: Record<string, string>
+  nominatorDetailsErrors?: Record<string, string>
 }
 
 /**
@@ -25,7 +29,15 @@ export interface NominatorActionData {
  */
 export function nominatorLoader({ params }: LoaderFunctionArgs): Promise<NominatorPageData> {
   const token = params.token ?? ""
-  return repository.getNominatorSession(token).then((session) => ({ session }))
+  return repository.getNominatorSession(token).then(
+    (session) => ({ session }),
+    (error: unknown) => {
+      if (error && typeof error === "object" && "code" in error && error.code === "not-found") {
+        return { session: { kind: NominatorSessionKind.Invalid } }
+      }
+      return { loadError: NOMINATOR_LOAD_ERROR }
+    },
+  )
 }
 
 /**
@@ -54,12 +66,6 @@ export function nominatorAction({
       const slot = Number(formData.get("slot"))
       const lagId = String(formData.get("lagId") ?? "").trim().toUpperCase()
       const lagIdError = validateNominationLagId(lagId)
-      const contact = {
-        name: String(formData.get("name") ?? "").trim(),
-        phone: String(formData.get("phone") ?? "").trim(),
-        email: String(formData.get("email") ?? "").trim(),
-      }
-      const contactErrors = validateSuretyContact(contact)
 
       if (!Number.isInteger(slot) || slot < 1) {
         return {
@@ -71,17 +77,44 @@ export function nominatorAction({
         }
       }
 
-      if (lagIdError || hasErrors(contactErrors)) {
-        return { intent: NominatorIntent.Nominate, slot, lagIdError, contactErrors }
+      if (lagIdError) {
+        return { intent: NominatorIntent.Nominate, slot, lagIdError }
       }
 
       return repository
-        .nominateSurety(token, { slot, lagId, replace: formData.get("replace") === "true", ...contact })
+        .nominateSurety(token, { slot, lagId, replace: formData.get("replace") === "true" })
         .then((nominationResult) => ({
           intent: NominatorIntent.Nominate,
           slot,
           nominationResult,
         }))
+    }
+
+    if (intent === NominatorIntent.SaveDetails) {
+      const nominator = {
+        name: String(formData.get("name") ?? "").trim(),
+        relationship: String(formData.get("relationship") ?? ""),
+        phone: String(formData.get("phone") ?? "").trim(),
+        email: String(formData.get("email") ?? "").trim(),
+      }
+      const nominatorDetailsErrors = validateNominatorDetails(nominator)
+      if (hasErrors(nominatorDetailsErrors)) {
+        return { intent: NominatorIntent.SaveDetails, nominatorDetailsErrors }
+      }
+      return repository.saveNominatorDetails(token, {
+        ...nominator,
+        relationship: nominator.relationship as Relationship,
+        phone: normalisePhone(nominator.phone),
+        email: nominator.email || undefined,
+      }).then(
+        () => ({ intent: NominatorIntent.SaveDetails }),
+        (error: unknown) => ({
+          intent: NominatorIntent.SaveDetails,
+          nominatorDetailsErrors: {
+            general: error instanceof Error ? error.message : "Could not save your details. Try again.",
+          },
+        }),
+      )
     }
 
     return {

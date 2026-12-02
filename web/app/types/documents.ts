@@ -43,7 +43,7 @@ export interface CaseDocument {
   conditions: ConditionCode[]
   courtAreaLgas: LgaRef[]
   defendant: CaseDefendant
-  nominator: CaseNominator
+  nominator?: CaseNominator
   status: CaseStatus
   acceptedCount: number
   createdBy: string
@@ -67,12 +67,14 @@ export interface SuretyDisplay {
   registeredYear: string
   addressLga: string | null
   street: string
+  fullAddress?: string
   photoUrl?: string
 }
 
 export interface SuretyDecision {
   decidedByName?: string
   faceChecked?: boolean
+  identityMethod?: "lasrra_photo" | "presented_identification"
   photoUnavailable?: boolean
   note?: string
   explanation?: string
@@ -124,7 +126,7 @@ export type SuretyDocument = SuretySlot & (
 export interface NominationHistoryEntry {
   id: number
   slot: number
-  status: SuretyStatus.Declined | SuretyStatus.Rejected | SuretyStatus.HandedOff
+  status: Exclude<SuretyStatus, SuretyStatus.AwaitingNomination | SuretyStatus.Replaced>
   suretyName?: string
   nominatedBy?: NominatorSource
   nominationActor?: NominationActor
@@ -133,18 +135,24 @@ export interface NominationHistoryEntry {
   resolvedBy?: string
   reason?: string
   rejectionReason?: RejectReason
+  decision?: SuretyDecision
+  removedBy?: string
+  removedAt?: number
+  handoff?: { reason: string; by: string; byName: string; at: number; photoUnavailable?: boolean }
 }
 
 export interface NominatorStatusSlot {
   slot: number
   state: SlotUiState
   canReplace: boolean
+  suretyName?: string
   reason?: string
 }
 
 /** The only case-shaped document a nominator may read. */
 export interface NominatorStatusDocument {
   caseId: string
+  nominatorRequired?: boolean
   caseStatus: CaseStatus
   acceptedCount: number
   suretiesRequired: number

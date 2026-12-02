@@ -2,6 +2,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { createBrowserRouter, redirect } from "react-router"
 import { RouterProvider } from "react-router/dom"
+import LoadingState from "./components/LoadingState"
 import { supabaseConfigurationError } from "./lib/supabase"
 import { loginRoutes } from "./routes/login/routes"
 import { logoutRoutes } from "./routes/logout/routes"
@@ -16,6 +17,7 @@ const router = supabaseConfigurationError
       {
         path: "/",
         loader: () => redirect("/app/cases"),
+        HydrateFallback: LoadingState,
       },
       loginRoutes,
       registrarRoutes,

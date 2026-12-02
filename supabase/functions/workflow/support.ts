@@ -41,7 +41,7 @@ export type CaseRecord = {
   chargeNo: string;
   courtAreaLgas: {name: string; code: string}[];
   defendant: {fullName: string; custodyFacility?: string};
-  nominator: {name: string; relationship: Relationship; phone: string; email?: string};
+  nominator?: {name: string; relationship: Relationship; phone: string; email?: string};
   bondAmountNaira: number;
   bailGrantedAt: number;
   conditions: ConditionCode[];
@@ -69,8 +69,9 @@ export type Surety = {
   outcome?: string;
   reviewBlockers?: string[];
   checks?: {found: boolean; verified: boolean; addressLga: string | null; inCourtArea: boolean; photoAvailable: boolean; checkedAt: number};
-  display?: {fullName: string; maskedPhone: string; registeredYear: string; addressLga: string | null; street: string; photoUrl?: string};
+  display?: {fullName: string; maskedPhone: string; registeredYear: string; addressLga: string | null; street: string; fullAddress?: string; photoUrl?: string};
   decision?: {decidedBy: string; decidedByName: string; decidedAt: number; faceChecked?: boolean;
+    identityMethod?: "lasrra_photo" | "presented_identification";
     note?: string; reason?: string; explanation?: string; photoUnavailable?: boolean};
   handoff?: {reason: string; by: string; byName: string; at: number; photoUnavailable?: boolean};
 };

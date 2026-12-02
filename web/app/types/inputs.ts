@@ -9,17 +9,16 @@ export interface CreateCaseInput {
   bondAmountNaira: number
   suretiesRequired: number
   defendant: CaseDefendant
-  nominator: CaseNominator
+  nominator?: CaseNominator
 }
 
 export interface NominateSuretyInput {
   slot: number
   replace?: boolean
   lagId: string
-  name: string
-  phone: string
-  email: string
 }
+
+export type NominatorDetailsInput = CaseNominator
 
 export interface SuretyContact {
   name: string

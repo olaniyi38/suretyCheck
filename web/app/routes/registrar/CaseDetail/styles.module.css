@@ -162,6 +162,8 @@
 .nomination,
 .dialogForm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 1rem;
 }
 .nomination {
@@ -179,6 +181,39 @@
   display: grid;
   gap: 1rem;
   max-width: 52rem;
+}
+.identityPreview {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+.identityPreview > img {
+  width: 6rem;
+  height: 7rem;
+  object-fit: contain;
+  border-radius: 0.65rem;
+  background: var(--card);
+}
+.identityPreview dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  flex: 1;
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+.identityPreview dt {
+  color: var(--muted-foreground);
+}
+.identityPreview dd {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 36rem) {
+  .identityPreview { flex-direction: column; }
 }
 .emptySlot {
   display: flex;

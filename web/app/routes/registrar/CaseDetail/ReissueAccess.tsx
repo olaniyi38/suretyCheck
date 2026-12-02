@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import CopyField, { CopyFieldKind } from "~/components/CopyField"
 import Modal from "~/components/Modal"
@@ -8,10 +9,11 @@ import styles from "./styles.module.css"
 
 interface Props {
   caseId: string
+  hasNominator: boolean
   onChanged: () => void
 }
 
-export default function ReissueAccess({ caseId, onChanged }: Props) {
+export default function ReissueAccess({ caseId, hasNominator, onChanged }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -47,7 +49,9 @@ export default function ReissueAccess({ caseId, onChanged }: Props) {
             <DialogTitle>{receipt ? "New nominator access" : "Reissue nominator access?"}</DialogTitle>
             <DialogDescription>
               {receipt
-                ? "Share the new link and code with the nominator."
+                ? hasNominator
+                  ? "Share the new link and code with the nominator."
+                  : "Share the new link and code with anyone who needs access."
                 : "This replaces the old link and code and ends any unlocked nominator sessions."}
             </DialogDescription>
             {receipt && (
@@ -63,6 +67,7 @@ export default function ReissueAccess({ caseId, onChanged }: Props) {
               </Button>
               {!receipt && (
                 <Button variant="brand" onClick={handleReissue} disabled={busy}>
+                  {busy && <Spinner size={18} inverse />}
                   {busy ? "Reissuing…" : "Reissue access"}
                 </Button>
               )}

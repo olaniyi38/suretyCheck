@@ -19,6 +19,7 @@ import {
   parseCreatedCase,
   parseIdentityResponse,
   parseNominationResponse,
+  parseNominatorDetailsResponse,
   parseUnlockResponse,
   validateCaseDetail,
 } from "./workflowResponses"
@@ -33,7 +34,7 @@ interface NominationInput extends SlotInput {
   nominator?: { name: string; phone?: string; email?: string }
 }
 
-type DecisionInput = SlotInput & { reference?: string } & (
+type DecisionInput = SlotInput & { reference: string } & (
     | { decision: ReviewDecision.Accept; faceChecked: boolean; note: string; photoUnavailable?: boolean }
     | {
         decision: ReviewDecision.Reject
@@ -45,7 +46,7 @@ type DecisionInput = SlotInput & { reference?: string } & (
 interface HandoffInput extends SlotInput {
   reason: string
   photoUnavailable?: boolean
-  reference?: string
+  reference: string
 }
 
 /** Requests and validates the nominator's current access state.
@@ -108,6 +109,8 @@ export const review = {
     call<unknown>("getCaseDetail", { caseId }).then(validateCaseDetail),
   reissueAccess: (caseId: string) =>
     call<unknown>("resendAccess", { caseId }).then(parseAccessReceipt),
+  removeNominator: (input: { caseId: string; expectedCaseUpdatedAt: number; expectedPublicNominations: { slot: number; updatedAt: number }[] }) =>
+    call<unknown>("removeNominator", input).then(parseAccessReceipt),
   listInbox: (page: number) =>
     call<{ messages: DemoInboxMessage[]; hasNext: boolean }>("listInbox", { page }),
   findSuretyIdentity: (caseId: string, lagId: string) =>
@@ -125,6 +128,8 @@ export const review = {
     call<unknown>("retrySuretyReview", { caseId, slot }),
   decideSurety: (input: DecisionInput) => call<unknown>("decideSurety", input),
   handoffSurety: (input: HandoffInput) => call<unknown>("handoffSurety", input),
+  removeSurety: (input: SlotInput & { updatedAt: number; reason: string }) =>
+    call<unknown>("removeSurety", input),
   markBondSigned: (caseId: string) =>
     call<unknown>("markBondSigned", { caseId }),
 
@@ -160,6 +165,7 @@ export const supabaseRepository: SuretyCheckRepository = {
               kind: NominatorSessionKind.Unlocked,
               caseView: {
                 caseId,
+                nominatorRequired: result.nominatorRequired,
                 summary: {
                   caseId,
                   courtLabel: getCourtLabel(summary.court),
@@ -196,13 +202,20 @@ export const supabaseRepository: SuretyCheckRepository = {
       attemptsLeft: "attemptsLeft" in result ? result.attemptsLeft : 0,
     }))
   },
+  saveNominatorDetails(token, input) {
+    return unlockedCaseId(token).then((caseId) =>
+      call<unknown>("saveNominatorDetails", { caseId, nominator: input }, true)
+        .then(parseNominatorDetailsResponse)
+        .then(() => undefined),
+    )
+  },
   findSuretyIdentity: (token, lagId) =>
     unlockedCaseId(token).then((caseId) => findIdentity(caseId, lagId, true)),
   nominateSurety(token, input) {
     return unlockedCaseId(token).then((caseId) => {
-      const { slot, lagId, name, phone, email, replace = false } = input
+      const { slot, lagId, replace = false } = input
       return nominate(
-        { caseId, slot, lagId, nominator: { name, phone, email } },
+        { caseId, slot, lagId },
         replace,
         true,
       ).catch((error: unknown) => ({

@@ -1,12 +1,15 @@
-import { Link, useLoaderData } from "react-router"
+import { Link, useLoaderData, useSearchParams } from "react-router"
 import { Building2, FileText, Lock, Plus, ShieldCheck } from "lucide-react"
 import Button from "~/components/Button"
 import PageHeader from "~/components/PageHeader"
+import Pagination from "~/components/Pagination"
 import { toCaseListItem } from "~/lib/caseViews"
 import { requireRegistrar } from "~/services/auth"
 import { repository } from "~/services/repository"
 import type { CaseListPageData } from "~/types/views"
 import CaseRow from "./CaseRow"
+import { filterRequests, requestPage } from "./list"
+import { PAGE_PARAM, REQUEST_PAGE_SIZE, SEARCH_PARAM } from "./constants"
 import styles from "./styles.module.css"
 
 /**
@@ -17,7 +20,9 @@ import styles from "./styles.module.css"
 export function caseListLoader(): Promise<CaseListPageData> {
   return requireRegistrar().then(() => repository.listCases()).then((cases) => {
     return {
-      items: cases.map((caseDoc) => toCaseListItem(caseDoc)),
+      items: cases.map((caseDoc) => toCaseListItem(caseDoc)).sort(
+        (a, b) => b.createdAt - a.createdAt || a.caseId.localeCompare(b.caseId),
+      ),
       count: cases.length,
     }
   })
@@ -25,6 +30,26 @@ export function caseListLoader(): Promise<CaseListPageData> {
 
 const CaseList = () => {
   const { items, count } = useLoaderData<CaseListPageData>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const search = searchParams.get(SEARCH_PARAM) ?? ""
+  const matches = filterRequests(items, search)
+  const pageSize = REQUEST_PAGE_SIZE
+  const { page, totalPages, visibleItems } = requestPage(matches, searchParams.get(PAGE_PARAM), pageSize)
+
+  const handleSearch = (value: string) => {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set(SEARCH_PARAM, value)
+    else next.delete(SEARCH_PARAM)
+    next.delete(PAGE_PARAM)
+    setSearchParams(next, { replace: true })
+  }
+
+  const handlePageChange = (nextPage: number) => {
+    const next = new URLSearchParams(searchParams)
+    if (nextPage === 0) next.delete(PAGE_PARAM)
+    else next.set(PAGE_PARAM, String(nextPage + 1))
+    setSearchParams(next)
+  }
 
   return (
     <div className={styles.page}>
@@ -59,6 +84,16 @@ const CaseList = () => {
         </p>
       </div>
 
+      <label className={styles.searchLabel}>
+        Search by defendant or charge number
+        <input
+          className={styles.search}
+          type="search"
+          value={search}
+          onChange={(event) => handleSearch(event.target.value)}
+        />
+      </label>
+
       {count === 0 ? (
         <section className={styles.empty}>
           <FileText className={styles.emptyIcon} aria-hidden="true" />
@@ -68,6 +103,12 @@ const CaseList = () => {
             <Plus className={styles.actionIcon} aria-hidden="true" />
             New surety request
           </Button>
+        </section>
+      ) : matches.length === 0 ? (
+        <section className={styles.empty}>
+          <h2 className={styles.emptyTitle}>No matching requests</h2>
+          <p className={styles.emptyText}>Try a different name or charge number.</p>
+          <Button variant="outline" onClick={() => handleSearch("")}>Clear search</Button>
         </section>
       ) : (
         <>
@@ -81,7 +122,7 @@ const CaseList = () => {
                   <col className={styles.suretiesColumn} />
                   <col className={styles.statusColumn} />
                   <col className={styles.bailColumn} />
-                  <col className={styles.controlColumn} />
+                  <col className={styles.createdColumn} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -91,13 +132,11 @@ const CaseList = () => {
                     <th scope="col">Accepted sureties</th>
                     <th scope="col">Status</th>
                     <th scope="col">Bail granted</th>
-                    <th scope="col">
-                      <span className={styles.visuallyHidden}>Case page</span>
-                    </th>
+                    <th scope="col">Created</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
+                  {visibleItems.map((item) => (
                     <CaseRow key={item.caseId} item={item} />
                   ))}
                 </tbody>
@@ -105,7 +144,14 @@ const CaseList = () => {
             </div>
 
             <div className={styles.tableFooter}>
-              <span>{count} requests</span>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                totalElements={matches.length}
+                pageSize={pageSize}
+                onPageChange={handlePageChange}
+                label="Request pages"
+              />
               <span className={styles.footerNote}>
                 <Lock className={styles.footerIcon} aria-hidden="true" />
                 Only court staff can view verification details

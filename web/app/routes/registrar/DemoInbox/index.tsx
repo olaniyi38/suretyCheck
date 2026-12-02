@@ -1,4 +1,5 @@
 import { useLoaderData, Link, type LoaderFunctionArgs } from "react-router"
+import { formatLagosDateTime } from "~/lib/format"
 import { requireRegistrar } from "~/services/auth"
 import { review } from "~/services/repository"
 import type { DemoInboxMessage } from "~/types/documents"
@@ -53,7 +54,7 @@ export default function DemoInbox() {
             <strong>
               {message.channel.toUpperCase()} · {message.toMasked}
             </strong>
-            <time>{new Date(message.createdAt).toLocaleString()}</time>
+            <time dateTime={new Date(message.createdAt).toISOString()}>{formatLagosDateTime(message.createdAt)}</time>
             <p>{message.body}</p>
             {path && (
               <Link to={path}>

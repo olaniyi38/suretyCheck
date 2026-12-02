@@ -1,7 +1,7 @@
 import { Link, useLoaderData } from "react-router"
 import BrandLogo from "~/components/BrandLogo"
 import StatusPill from "~/components/StatusPill"
-import { formatNaira } from "~/lib/format"
+import { formatBailDate, formatNaira, formatLagosDateTime } from "~/lib/format"
 import { getCourtLabel } from "~/lib/status"
 import {
   CaseStatus,
@@ -54,9 +54,7 @@ export default function VerificationReport() {
             <div>
               <dt>Bail date</dt>
               <dd>
-                {new Date(caseDocument.bailGrantedAt).toLocaleDateString(
-                  "en-NG",
-                )}
+                {formatBailDate(caseDocument.bailGrantedAt)}
               </dd>
             </div>
             <div>
@@ -65,19 +63,22 @@ export default function VerificationReport() {
             </div>
             <div>
               <dt>Nominator</dt>
-              <dd>{caseDocument.nominator.name}</dd>
+              <dd>{caseDocument.nominator?.name ?? "Not provided"}</dd>
             </div>
           </dl>
           <h2>Surety verification</h2>
           {orderedSureties.map((surety) => {
             const { checks, decision, display, confirmedVia } = surety
             const corroborated = surety.outcome === Outcome.Corroborated
-            const method =
-              confirmedVia === ConfirmedVia.InPerson
-                ? "In person"
-                : confirmedVia === ConfirmedVia.RegisteredPhone
-                  ? "Registered phone"
-                  : "Unavailable"
+            const method = decision?.identityMethod === "lasrra_photo"
+              ? "Identity checked in person against the LASRRA photo"
+              : decision?.identityMethod === "presented_identification"
+                ? "Identity checked in person using presented identification"
+                : confirmedVia === ConfirmedVia.InPerson
+                  ? "In person"
+                  : confirmedVia === ConfirmedVia.RegisteredPhone
+                    ? "Registered phone"
+                    : "Unavailable"
             const maskedId = surety.lagId
               ? `${surety.lagId.slice(0, 4)}•••${surety.lagId.slice(-2)}`
               : "Unavailable"
@@ -127,7 +128,7 @@ export default function VerificationReport() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Confirmation method</dt>
+                    <dt>Identity verification method</dt>
                     <dd>{method}</dd>
                   </div>
                   <div>
@@ -144,7 +145,7 @@ export default function VerificationReport() {
                       {decision?.decidedAt && (
                         <>
                           <br />
-                          {new Date(decision.decidedAt).toLocaleString()}
+                          {formatLagosDateTime(decision.decidedAt)}
                         </>
                       )}
                     </dd>

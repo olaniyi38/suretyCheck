@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { Form, useNavigation } from "react-router"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import FormField from "~/components/FormField"
 import InlineAlert from "~/components/InlineAlert"
-import { hasErrors, validateNominationLagId, validateSuretyContact } from "~/lib/validation"
-import { useFormFields } from "~/hooks/useFormFields"
+import { validateNominationLagId } from "~/lib/validation"
 import { repository } from "~/services/repository"
 import { AlertTone, NominationResultKind, NominatorIntent } from "~/types/enums"
 import type { NominationResult, SuretyIdentitySummary } from "~/types/views"
@@ -16,7 +16,6 @@ interface NominationFormProps {
   title: string
   replace?: boolean
   lagIdError?: string
-  contactErrors?: Record<string, string>
   nominationResult?: NominationResult
   onCancel: () => void
 }
@@ -29,15 +28,10 @@ const NominationForm = ({
   title,
   replace,
   lagIdError,
-  contactErrors,
   nominationResult,
   onCancel,
 }: NominationFormProps) => {
   const [lagId, setLagId] = useState("")
-  const { values: contact, handleChange: handleContactChange } = useFormFields({
-    name: "", phone: "", email: "",
-  })
-  const [clientContactErrors, setClientContactErrors] = useState<Record<string, string>>({})
   const [identity, setIdentity] = useState<SuretyIdentitySummary | null>(null)
   const [fieldError, setFieldError] = useState<string>()
   const [lookupError, setLookupError] = useState<string>()
@@ -83,12 +77,6 @@ const NominationForm = ({
 
       const normalizedLagId = lagId.trim().toUpperCase()
       if (identity?.lagId === normalizedLagId) {
-        const errors = validateSuretyContact(contact)
-        setClientContactErrors(errors)
-        if (hasErrors(errors)) {
-          event.preventDefault()
-          return
-        }
         setHasSubmittedNomination(true)
         return
       }
@@ -111,14 +99,8 @@ const NominationForm = ({
           setIsLookingUp(false)
         })
     },
-    [contact, identity, isBusy, lagId, token],
+    [identity, isBusy, lagId, token],
   )
-
-  const handleContactInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    handleContactChange(event)
-    setClientContactErrors({})
-    setHasSubmittedNomination(false)
-  }, [handleContactChange])
 
   const showNominationResult = hasSubmittedNomination && !isSubmitting
   const nominationError = nominationResult?.kind === NominationResultKind.NotConfirmed
@@ -167,30 +149,17 @@ const NominationForm = ({
               </div>
               <div>
                 <dt>Phone number</dt>
-                <dd>{identity.maskedPhone}</dd>
+                <dd>{identity.kind === "public" ? identity.maskedPhone : "Unavailable"}</dd>
               </div>
             </dl>
           )}
         </div>
 
-        {identity && (
-          <>
-            <p>These details identify who nominated the surety.</p>
-            <FormField id={`surety-name-${slotNumber}`} name="name" label="Your full name" required
-              value={contact.name} onChange={handleContactInput} readOnly={isBusy}
-              error={clientContactErrors.name ?? (showNominationResult ? contactErrors?.name : undefined)} />
-            <FormField id={`surety-phone-${slotNumber}`} name="phone" label="Your phone number" type="tel"
-              value={contact.phone} onChange={handleContactInput} readOnly={isBusy}
-              hint="Enter a phone number or email address."
-              error={clientContactErrors.phone ?? (showNominationResult ? contactErrors?.phone : undefined)} />
-            <FormField id={`surety-email-${slotNumber}`} name="email" label="Your email address" type="email"
-              value={contact.email} onChange={handleContactInput} readOnly={isBusy}
-              error={clientContactErrors.email ?? (showNominationResult ? contactErrors?.email : undefined)} />
-          </>
-        )}
-
         {showNominationResult && nominationError && (
           <InlineAlert tone={AlertTone.Danger}>{nominationError}</InlineAlert>
+        )}
+        {showNominationResult && nominationResult?.kind === NominationResultKind.Confirmed && nominationResult.info && (
+          <InlineAlert tone={AlertTone.Info}>{nominationResult.info}</InlineAlert>
         )}
 
         <div className={styles.formActions}>
@@ -198,6 +167,7 @@ const NominationForm = ({
             Cancel
           </Button>
           <Button variant="brand" type="submit" disabled={isBusy}>
+            {isBusy && <Spinner size={18} inverse />}
             {submitLabel}
           </Button>
         </div>

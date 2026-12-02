@@ -4,7 +4,7 @@ import {CaseStatus, IdentityLookupKind, NominationResultKind, RejectReason, Revi
 import {
   type Account, type CaseRecord, type Input, type Surety, type SuretyRow,
   caseId, ensureCaseAccess, ensureOpen,
-  isInput, issueToken, loadCase, loadSurety, requireRegistrar,
+  issueToken, loadCase, loadSurety, requireRegistrar,
   saveCase, saveSurety, slotNumber, text, transact, WorkflowError,
 } from "./support.ts";
 
@@ -28,7 +28,7 @@ async function reserveLookup(account: Account, id: string, slot?: number, replac
       returning count
     `;
     if (!budget) throw new WorkflowError("resource-exhausted", "Wait a minute and try again.");
-    return current?.record;
+    return {surety: current?.record, nominator: record.nominator};
   });
 }
 
@@ -42,6 +42,13 @@ export async function findSuretyIdentity(account: Account, input: Input) {
     await ensureCaseAccess(tx, account, id);
   });
   if (!identity) return {kind: IdentityLookupKind.NotConfirmed};
+  if (account.registrarName && !account.anonymous) {
+    requireRegistrar(account);
+    return {kind: IdentityLookupKind.Found, identity: {
+      lagId, fullName: identity.fullName, phone: identity.phone,
+      email: identity.email, address: identity.address, photoUrl: identity.photoUrl,
+    }};
+  }
   return {kind: IdentityLookupKind.Found, identity: {lagId, fullName: identity.fullName, maskedPhone: maskPhone(identity.phone)}};
 }
 
@@ -59,40 +66,39 @@ function checkNominationSlot(current: SuretyRow | undefined, replace: boolean): 
   return current.record;
 }
 
-function nominationActor(account: Account, input: Input) {
+function nominationActor(account: Account, record: CaseRecord) {
   if (account.registrarName && !account.anonymous) {
     return {uid: account.uid, name: account.registrarName, email: account.email};
   }
-  const fields = isInput(input.nominator) ? input.nominator : {};
-  const name = text(fields.name, "nominator name");
-  const phone = typeof fields.phone === "string" ? fields.phone.trim() : "";
-  const email = typeof fields.email === "string" ? fields.email.trim() : "";
-  const digits = phone.replace(/\D/g, "");
-  if ((!phone && !email) ||
-    (phone && (!/^\+?[\d ()-]+$/.test(phone) || phone.length > 32 || digits.length < 10 || digits.length > 15)) ||
-    (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) {
-    throw new WorkflowError("invalid-argument", "Enter a valid phone or email.");
-  }
-  return {uid: account.uid, name, ...(phone ? {phone} : {}), ...(email ? {email} : {})};
+  if (!record.nominator) throw new WorkflowError("failed-precondition", "Save nominator details before nominating a surety.");
+  return {
+    uid: account.uid,
+    name: record.nominator.name,
+    phone: record.nominator.phone,
+    ...(record.nominator.email ? {email: record.nominator.email} : {}),
+  };
 }
 
 async function nominate(account: Account, input: Input, replace: boolean) {
   const id = caseId(input.caseId);
   const slot = slotNumber(input.slot);
   const lagId = parseLagId(input.lagId);
-  const actor = nominationActor(account, input);
   const original = await reserveLookup(account, id, slot, replace);
   const identity = await lookupIdentity(lagId);
-  return await transact(account.db, async (tx) => {
+  const result = await transact(account.db, async (tx) => {
     const record = await loadCase(tx, id);
     ensureOpen(record);
     await ensureCaseAccess(tx, account, id);
+    if (JSON.stringify(record.nominator ?? null) !== JSON.stringify(original.nominator ?? null)) {
+      throw new WorkflowError("failed-precondition", "The nominator details changed during lookup. Try again.");
+    }
+    const actor = nominationActor(account, record);
     const slotRow = await loadSurety(tx, id, slot);
     const current = checkNominationSlot(slotRow, replace);
-    if (current.updatedAt !== original?.updatedAt) {
+    if (current.updatedAt !== original.surety?.updatedAt) {
       throw new WorkflowError("failed-precondition", "This slot can no longer be changed.");
     }
-    if (!identity) return {kind: NominationResultKind.NotConfirmed};
+    if (!identity) return {result: {kind: NominationResultKind.NotConfirmed}};
     const [duplicate] = await tx`
       select 1 from suretycheck.sureties where case_id = ${id} and slot <> ${slot}
       and record->>'lagId' = ${lagId} and not replaceable
@@ -102,11 +108,22 @@ async function nominate(account: Account, input: Input, replace: boolean) {
     await saveSurety(tx, {
       id: current.id, caseId: id, slot, lagId, nominationActor: actor,
       suretyName: identity.fullName, nominatedBy: account.registrarName ? "registrar" : "nominator",
-      status: SuretyStatus.AwaitingSurety, nominationCheck: {found: true}, nominatedAt: now, updatedAt: now,
+      // Keep the nomination retryable if the automatic evidence request fails.
+      status: SuretyStatus.AgreementRecorded, nominationCheck: {found: true}, nominatedAt: now, updatedAt: now,
     });
     await saveCase(tx, {...record, updatedAt: now});
-    return {kind: NominationResultKind.Confirmed};
+    return {
+      result: {kind: NominationResultKind.Confirmed},
+      expected: {id: current.id, updatedAt: now, lagId},
+    };
   });
+  if (result.result.kind !== NominationResultKind.Confirmed) return result.result;
+  try {
+    await fetchReview(account, id, slot, result.expected);
+    return result.result;
+  } catch {
+    return {...result.result, info: "Nomination saved. Identity review is pending and can be retried by the registrar."};
+  }
 }
 
 export const nominateSurety = (account: Account, input: Input) => nominate(account, input, false);
@@ -127,7 +144,7 @@ function reviewEvidence(record: CaseRecord, identity: Identity | null, now: numb
       inCourtArea, photoAvailable: !!identity?.photoUrl, checkedAt: now},
     display: identity ? {
       fullName: identity.fullName, maskedPhone: maskPhone(identity.phone), registeredYear: identity.registeredYear,
-      addressLga: lga, street: addressStreet(identity.address, lga),
+      addressLga: lga, street: addressStreet(identity.address, lga), fullAddress: identity.address,
       ...(identity.photoUrl ? {photoUrl: identity.photoUrl} : {}),
     } : undefined,
   };
@@ -139,13 +156,22 @@ function reviewEvidence(record: CaseRecord, identity: Identity | null, now: numb
  * @param slot Surety slot.
  * @return The review reference.
  */
-async function fetchReview(account: Account, id: string, slot: number) {
+async function fetchReview(
+  account: Account,
+  id: string,
+  slot: number,
+  expected?: {id: string; updatedAt: number; lagId: string},
+) {
   const original = await transact(account.db, async (tx) => {
     const record = await loadCase(tx, id);
     ensureOpen(record);
+    await ensureCaseAccess(tx, account, id);
     const surety = (await loadSurety(tx, id, slot))?.record;
-    if (surety?.status !== SuretyStatus.AgreementRecorded || !surety.lagId) {
+    if ((surety?.status !== SuretyStatus.AgreementRecorded && surety?.status !== SuretyStatus.AwaitingSurety) || !surety.lagId) {
       throw new WorkflowError("failed-precondition", "This nomination is no longer awaiting a check.");
+    }
+    if (expected && (surety.id !== expected.id || surety.updatedAt !== expected.updatedAt || surety.lagId !== expected.lagId)) {
+      throw new WorkflowError("failed-precondition", "This nomination has changed.");
     }
     return {...surety, lagId: surety.lagId};
   });
@@ -153,8 +179,9 @@ async function fetchReview(account: Account, id: string, slot: number) {
   return await transact(account.db, async (tx) => {
     const record = await loadCase(tx, id);
     ensureOpen(record);
+    await ensureCaseAccess(tx, account, id);
     const surety = (await loadSurety(tx, id, slot))?.record;
-    if (surety?.status !== SuretyStatus.AgreementRecorded ||
+    if ((surety?.status !== SuretyStatus.AgreementRecorded && surety?.status !== SuretyStatus.AwaitingSurety) ||
         surety.id !== original.id || surety.updatedAt !== original.updatedAt ||
         surety.lagId !== original.lagId) {
       throw new WorkflowError("failed-precondition", "This nomination has changed.");
@@ -207,7 +234,7 @@ export async function decideSurety(account: Account, input: Input) {
   if (decision !== ReviewDecision.Accept && decision !== ReviewDecision.Reject) {
     throw new WorkflowError("invalid-argument", "Choose accept or reject.");
   }
-  if (reference !== undefined && typeof reference !== "string") {
+  if (typeof reference !== "string" || !reference) {
     throw new WorkflowError("invalid-argument", "Invalid review reference.");
   }
   const accepted = decision === ReviewDecision.Accept;
@@ -217,7 +244,9 @@ export async function decideSurety(account: Account, input: Input) {
       throw new WorkflowError("invalid-argument", "Confirm the physical check.");
     }
     details = {
-      faceChecked: true, note: text(note, "physical check note", 1000),
+      faceChecked: true,
+      identityMethod: input.photoUnavailable === true ? "presented_identification" as const : "lasrra_photo" as const,
+      note: text(note, "physical check note", 1000),
       ...(input.photoUnavailable === true ? {photoUnavailable: true} : {}),
     };
   } else {
@@ -232,7 +261,7 @@ export async function decideSurety(account: Account, input: Input) {
     const record = await loadCase(tx, id);
     ensureOpen(record);
     const surety = (await loadSurety(tx, id, slot))?.record;
-    if (surety?.status !== SuretyStatus.AwaitingReview || (reference && reference !== surety.reference)) {
+    if (surety?.status !== SuretyStatus.AwaitingReview || reference !== surety.reference) {
       throw new WorkflowError("failed-precondition", "This surety is not awaiting review.");
     }
     if (requiresHandoff(surety)) throw new WorkflowError("failed-precondition", "This surety requires handoff.");
@@ -254,7 +283,7 @@ export async function handoffSurety(account: Account, input: Input) {
   const reason = text(input.reason, "handoff reason", 1000);
   const photoUnavailable = input.photoUnavailable === true;
   const {reference} = input;
-  if (reference !== undefined && typeof reference !== "string") {
+  if (typeof reference !== "string" || !reference) {
     throw new WorkflowError("invalid-argument", "Invalid review reference.");
   }
   return await transact(account.db, async (tx) => {
@@ -262,7 +291,7 @@ export async function handoffSurety(account: Account, input: Input) {
     ensureOpen(record);
     const surety = (await loadSurety(tx, id, slot))?.record;
     if (surety?.status !== SuretyStatus.AwaitingReview ||
-      (reference && reference !== surety.reference) ||
+      reference !== surety.reference ||
       !(requiresHandoff(surety) || (photoUnavailable && surety.checks?.photoAvailable))) {
       throw new WorkflowError("failed-precondition", "This surety cannot be handed off.");
     }
@@ -272,6 +301,45 @@ export async function handoffSurety(account: Account, input: Input) {
     }});
     await saveCase(tx, {...record, updatedAt: now});
     return {status: SuretyStatus.HandedOff};
+  });
+}
+
+/** Removes the current surety nomination from an open case.
+ * @param account Registrar account.
+ * @param input Case, slot, current version and removal reason.
+ * @return Updated case acceptance summary.
+ */
+export async function removeSurety(account: Account, input: Input) {
+  const name = requireRegistrar(account);
+  const id = caseId(input.caseId);
+  const slot = slotNumber(input.slot);
+  const expectedUpdatedAt = input.updatedAt;
+  const reason = text(input.reason, "removal reason", 1000);
+  if (typeof expectedUpdatedAt !== "number" || !Number.isSafeInteger(expectedUpdatedAt)) {
+    throw new WorkflowError("invalid-argument", "Refresh the case before removing this surety.");
+  }
+  return await transact(account.db, async (tx) => {
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    const current = (await loadSurety(tx, id, slot))?.record;
+    if (!current || current.status === SuretyStatus.AwaitingNomination || current.updatedAt !== expectedUpdatedAt) {
+      throw new WorkflowError("failed-precondition", "This nomination has changed. Refresh the case.");
+    }
+    const now = Math.max(Date.now(), current.updatedAt + 1);
+    await tx`insert into suretycheck.nomination_history (case_id, slot, record)
+      values (${id}, ${slot}, ${tx.json({
+        ...current,
+        reason, resolvedBy: name, resolvedAt: now, removedBy: account.uid, removedAt: now,
+      })})`;
+    await saveSurety(tx, {id: current.id, caseId: id, slot, status: SuretyStatus.AwaitingNomination, updatedAt: now});
+    const [countRow] = await tx<{count: number}[]>`
+      select count(*)::integer as count from suretycheck.sureties
+      where case_id = ${id} and record->>'status' = ${SuretyStatus.Accepted}
+    `;
+    const acceptedCount = countRow.count;
+    const status = acceptedCount >= record.suretiesRequired ? CaseStatus.SuretiesVerified : CaseStatus.AwaitingSureties;
+    await saveCase(tx, {...record, acceptedCount, status, updatedAt: now});
+    return {acceptedCount, status};
   });
 }
 

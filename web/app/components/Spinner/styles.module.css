@@ -1,0 +1,24 @@
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  box-sizing: border-box;
+  border: max(2px, calc(var(--spinner-size) / 10)) solid var(--border);
+  border-bottom-color: var(--foreground);
+  border-radius: 50%;
+  animation: rotation 1s linear infinite;
+}
+
+.inverse {
+  border-color: var(--muted-foreground);
+  border-bottom-color: var(--primary-foreground);
+}
+
+@keyframes rotation {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2s; }
+}

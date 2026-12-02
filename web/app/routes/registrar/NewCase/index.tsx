@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react"
 import { Form, Link, useActionData, useNavigation } from "react-router"
 import { ChevronRight } from "lucide-react"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import DatePicker from "~/components/DatePicker"
 import FormField from "~/components/FormField"
@@ -17,6 +18,7 @@ import type { LgaOption } from "~/types/geography"
 import type { CreateCaseFieldErrors } from "~/types/inputs"
 import type { NewCaseActionData } from "./action"
 import { createCreateCaseDefaults } from "./form"
+import BondAmountField from "./BondAmountField"
 import styles from "./styles.module.css"
 
 const COURT_OPTIONS = [
@@ -44,6 +46,18 @@ const NewCase = () => {
   const { values, handleChange, setFieldValue } = useFormFields(initialValues)
   const { options: lgaOptions, isLoading: isLgaLoading, error: lgaError } = useLagosLgas()
   const [clientErrors, setClientErrors] = useState<CreateCaseFieldErrors>({})
+  const [nominatorExpanded, setNominatorExpanded] = useState(false)
+  useEffect(() => {
+    const errors = actionData?.fieldErrors
+    if (errors?.[CreateCaseField.NominatorName] || errors?.[CreateCaseField.NominatorRelationship] ||
+        errors?.[CreateCaseField.NominatorPhone] || errors?.[CreateCaseField.NominatorEmail]) {
+      setNominatorExpanded(true)
+    }
+  }, [actionData])
+  const handleBondChange = useCallback((value: string) => {
+    setFieldValue(CreateCaseField.BondAmountNaira, value)
+    setClientErrors({})
+  }, [setFieldValue])
 
   const isSubmitting = navigation.state === "submitting"
   const selectedLgas = useMemo(() => deserialiseLgaRefs(values.courtAreaLgas), [values.courtAreaLgas])
@@ -108,6 +122,10 @@ const NewCase = () => {
       if (hasErrors(nextErrors)) {
         event.preventDefault()
         setClientErrors(nextErrors)
+        if (nextErrors[CreateCaseField.NominatorName] || nextErrors[CreateCaseField.NominatorRelationship] ||
+            nextErrors[CreateCaseField.NominatorPhone] || nextErrors[CreateCaseField.NominatorEmail]) {
+          setNominatorExpanded(true)
+        }
         return
       }
 
@@ -194,19 +212,10 @@ const NewCase = () => {
               onChange={handleBailDateChange}
             />
 
-            <FormField
-              id="new-case-bond-amount"
-              name={CreateCaseField.BondAmountNaira}
-              label="Bond amount (₦)"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              step={1}
-              required
+            <BondAmountField
               value={values.bondAmountNaira}
-              hint="Amount in naira"
               error={fieldErrors[CreateCaseField.BondAmountNaira]}
-              onChange={handleFieldChange}
+              onChange={handleBondChange}
             />
 
             <SelectField
@@ -249,13 +258,15 @@ const NewCase = () => {
         <FormSection
           step={3}
           title="Nominator information"
-          description="The person arranging the sureties. They do not need an account.">
+          description="Optional. Add the person arranging the sureties, if known."
+          expanded={nominatorExpanded}
+          onExpandedChange={setNominatorExpanded}>
           <div className={styles.grid}>
             <FormField
               id="new-case-nominator-name"
               name={CreateCaseField.NominatorName}
               label="Nominator's full name"
-              required
+              hint="Leave all nominator fields blank for a walk-in surety."
               value={values.nominatorName}
               error={fieldErrors[CreateCaseField.NominatorName]}
               onChange={handleFieldChange}
@@ -264,7 +275,6 @@ const NewCase = () => {
             <SelectField
               id="new-case-relationship"
               label="Relationship to defendant"
-              required
               options={RELATIONSHIP_OPTIONS}
               value={values.nominatorRelationship}
               error={fieldErrors[CreateCaseField.NominatorRelationship]}
@@ -276,7 +286,6 @@ const NewCase = () => {
               name={CreateCaseField.NominatorPhone}
               label="Phone number"
               type="tel"
-              required
               placeholder="0803 123 4567"
               value={values.nominatorPhone}
               error={fieldErrors[CreateCaseField.NominatorPhone]}
@@ -301,6 +310,7 @@ const NewCase = () => {
             Cancel
           </Button>
           <Button variant="brand" type="submit" disabled={isSubmitting}>
+            {isSubmitting && <Spinner size={18} inverse />}
             {isSubmitting ? "Creating…" : "Create surety request"}
             <ChevronRight className={styles.submitIcon} aria-hidden="true" />
           </Button>

@@ -1,11 +1,11 @@
 import Spinner from "../Spinner"
+import styles from "./styles.module.css"
 
 export default function LoadingState() {
   return (
-    <div className="flex h-[80vh] font-secondary items-center justify-center">
-      <div className="animate-pulse">
-        <Spinner />
-      </div>
+    <div className={styles.loading} role="status" aria-live="polite">
+      <Spinner size={36} />
+      <span>Loading…</span>
     </div>
   )
 }

@@ -114,37 +114,41 @@
 
 .table {
   width: 100%;
-  min-width: 1120px;
+  min-width: 1320px;
   border-collapse: collapse;
   text-align: left;
 }
 
 .chargeColumn {
-  width: 15%;
+  width: 14%;
 }
 
 .defendantColumn {
-  width: 17%;
-}
-
-.courtColumn {
   width: 16%;
 }
 
+.courtColumn {
+  width: 15%;
+}
+
 .suretiesColumn {
-  width: 18%;
+  width: 16%;
 }
 
 .statusColumn {
-  width: 15%;
+  width: 14%;
 }
 
 .bailColumn {
   width: 10%;
 }
 
-.controlColumn {
-  width: 170px;
+.createdColumn {
+  width: 15%;
+}
+
+.table td:last-child {
+  white-space: nowrap;
 }
 
 .table th {
@@ -178,8 +182,38 @@
 }
 
 .row {
-  cursor: default;
+  position: relative;
 }
+
+.row:focus-within {
+  outline: 2px solid var(--sc-brand);
+  outline-offset: -2px;
+}
+
+.chargeNumber::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.searchLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 380px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.search {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  background: var(--sc-surface);
+  color: var(--sc-ink);
+}
+
 
 .chargeNumber {
   color: var(--sc-brand);
@@ -215,11 +249,6 @@
   color: var(--sc-ink-soft);
   font-size: 0.875rem;
   white-space: nowrap;
-}
-
-.control {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .tableFooter {
@@ -305,4 +334,12 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .tableFooter {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 16px;
+  }
 }

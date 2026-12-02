@@ -1,5 +1,5 @@
 import type { CaseDocument } from "~/types/documents"
-import type { CreateCaseInput, NominateSuretyInput } from "~/types/inputs"
+import type { CreateCaseInput, NominatorDetailsInput, NominateSuretyInput } from "~/types/inputs"
 import type {
   NominationResult,
   NominatorSession,
@@ -25,6 +25,7 @@ export interface SuretyCheckRepository {
   getDemoInboxCount: () => Promise<number>
   getNominatorSession: (token: string) => Promise<NominatorSession>
   unlockNominatorCase: (token: string, code: string) => Promise<UnlockResult>
+  saveNominatorDetails: (token: string, input: NominatorDetailsInput) => Promise<void>
   findSuretyIdentity: (token: string, lagId: string) => Promise<SuretyIdentitySummary | null>
   nominateSurety: (token: string, input: NominateSuretyInput) => Promise<NominationResult>
 }

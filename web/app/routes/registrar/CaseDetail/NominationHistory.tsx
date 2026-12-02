@@ -1,9 +1,14 @@
+import { formatLagosDateTime } from "~/lib/format"
 import type { NominationHistoryEntry } from "~/types/documents"
 import { NominatorSource, SuretyStatus } from "~/types/enums"
 import { REJECTION_LABELS } from "./DecisionDialog"
 import styles from "./styles.module.css"
 
 const HISTORY_LABELS = {
+  [SuretyStatus.AwaitingSurety]: "Awaiting surety",
+  [SuretyStatus.AgreementRecorded]: "Identity check pending",
+  [SuretyStatus.AwaitingReview]: "Awaiting review",
+  [SuretyStatus.Accepted]: "Accepted",
   [SuretyStatus.Declined]: "Declined",
   [SuretyStatus.Rejected]: "Rejected",
   [SuretyStatus.HandedOff]: "Handed off",
@@ -20,8 +25,8 @@ export default function NominationHistory({ entries }: { entries: NominationHist
           const { nominationActor: actor, nominatedBy, rejectionReason } = entry
           const source = nominatedBy === NominatorSource.Registrar ? "Registry" : "Nominator"
           const reason = entry.reason ?? (rejectionReason && REJECTION_LABELS[rejectionReason])
-          const resolvedAt = entry.resolvedAt === undefined ? undefined : new Date(entry.resolvedAt).toLocaleString("en-NG")
-          const nominatedAt = entry.nominatedAt === undefined ? undefined : new Date(entry.nominatedAt).toLocaleString("en-NG")
+          const resolvedAt = entry.resolvedAt === undefined ? undefined : formatLagosDateTime(entry.resolvedAt)
+          const nominatedAt = entry.nominatedAt === undefined ? undefined : formatLagosDateTime(entry.nominatedAt)
           return (
             <li key={entry.id} className={styles.card}>
               <div className={styles.cardBody}>

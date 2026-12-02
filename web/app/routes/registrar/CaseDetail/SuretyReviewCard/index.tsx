@@ -1,8 +1,11 @@
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
+import Modal from "~/components/Modal"
+import { DialogDescription, DialogTitle } from "~/shadcn/ui/dialog"
 import StatusPill from "~/components/StatusPill"
 import { review } from "~/services/repository"
-import { IS_DEMO_MODE } from "~/lib/format"
+import { formatLagosDateTime, IS_DEMO_MODE } from "~/lib/format"
 import type { SuretyDocument } from "~/types/documents"
 import { NominatorSource, StatusTone, SuretyStatus } from "~/types/enums"
 import DecisionDialog, {
@@ -19,7 +22,7 @@ interface Props {
   slot: number
   surety?: SuretyDocument
   closed: boolean
-  onChanged: () => void
+  onChanged: () => void | Promise<void>
   onNominate: () => void
   nominationOpen: boolean
 }
@@ -53,6 +56,12 @@ export default function SuretyReviewCard({
 }: Props) {
   const [retryError, setRetryError] = useState("")
   const [retrying, setRetrying] = useState(false)
+  const [removeTarget, setRemoveTarget] = useState<{ updatedAt: number; suretyName?: string; status: SuretyStatus }>()
+  const [removeReason, setRemoveReason] = useState("")
+  const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState("")
+  const [removeStale, setRemoveStale] = useState(false)
+  const autoRetryKey = useRef("")
   const [photo, setPhoto] = useState<{ key: string; state: PhotoState }>()
   const { display, decision, nominationActor } = surety ?? {}
   const photoUrl = display?.photoUrl
@@ -78,10 +87,6 @@ export default function SuretyReviewCard({
     { canAccept, photoFailed, photoKey },
     onChanged,
   )
-  const handleConsent = useCallback(
-    () => openReview(ReviewAction.Consent),
-    [openReview],
-  )
   const handleHandoff = useCallback(
     () => openReview(ReviewAction.Handoff),
     [openReview],
@@ -105,9 +110,34 @@ export default function SuretyReviewCard({
       .finally(() => setRetrying(false))
   }, [caseId, slot, onChanged, retrying])
 
+  const handleRemove = useCallback(() => {
+    if (!removeTarget || removing || !removeReason.trim()) return
+    setRemoving(true)
+    setRemoveError("")
+    review.removeSurety({ caseId, slot, updatedAt: removeTarget.updatedAt, reason: removeReason.trim() })
+      .then(() => Promise.resolve(onChanged()).then(() => setRemoveTarget(undefined)))
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : "Could not remove this surety."
+        const stale = /changed|refresh/i.test(message)
+        setRemoveStale(stale)
+        setRemoveError(stale
+          ? "The nomination changed while this dialog was open. The case has been refreshed; close this dialog and reopen Remove surety for the current nomination."
+          : message)
+        return onChanged()
+      })
+      .finally(() => setRemoving(false))
+  }, [caseId, slot, removeTarget, removing, removeReason, onChanged])
+
+  useEffect(() => {
+    const pending = status === SuretyStatus.AwaitingSurety || status === SuretyStatus.AgreementRecorded
+    const retryKey = `${caseId}:${slot}:${surety?.updatedAt ?? ""}`
+    if (closed || !pending || !surety || autoRetryKey.current === retryKey) return
+    autoRetryKey.current = retryKey
+    handleRetry()
+  }, [caseId, slot, status, surety, closed, handleRetry])
+
   const isEmpty = status === SuretyStatus.AwaitingNomination
   const isAccepted = status === SuretyStatus.Accepted
-  const pendingConsent = status === SuretyStatus.AwaitingSurety
   const canReplace = surety?.canReplace === true
   const canNominate = isEmpty || canReplace
   const nominationLabel = canReplace ? "Replace surety" : "Nominate surety"
@@ -121,7 +151,7 @@ export default function SuretyReviewCard({
     ? REJECTION_LABELS[decision.reason]
     : undefined
   const decisionDate = decision?.decidedAt
-    ? new Date(decision.decidedAt).toLocaleString()
+    ? formatLagosDateTime(decision.decidedAt)
     : undefined
 
   return (
@@ -150,11 +180,6 @@ export default function SuretyReviewCard({
         {surety?.handoff?.reason && (
           <p>Handoff reason: {surety.handoff.reason}</p>
         )}
-        {pendingConsent && (
-          <p className={styles.muted}>
-            The registry can review the LASRRA record after the surety consents.
-          </p>
-        )}
         {isEmpty && (
           <div>
             <p>Awaiting nomination</p>
@@ -176,10 +201,19 @@ export default function SuretyReviewCard({
           />
         )}
         {isAccepted && (
-          <p>
-            Accepted by {decision?.decidedByName ?? "Registry"}
-            {decisionDate && <> · {decisionDate}</>}
-          </p>
+          <>
+            <p>
+              Accepted by {decision?.decidedByName ?? "Registry"}
+              {decisionDate && <> · {decisionDate}</>}
+            </p>
+            {decision?.identityMethod && (
+              <p className={styles.muted}>
+                {decision.identityMethod === "lasrra_photo"
+                  ? "Identity declaration: compared the surety with the LASRRA photo."
+                  : "Identity declaration: checked the identification presented by the surety."}
+              </p>
+            )}
+          </>
         )}
         {!closed && (
           <div className={styles.actions}>
@@ -188,13 +222,20 @@ export default function SuretyReviewCard({
                 {nominationLabel}
               </Button>
             )}
-            {pendingConsent && (
-              <Button variant="outline" onClick={handleConsent}>
-                Confirm in person
+            {surety && !isEmpty && (
+              <Button variant="outline" onClick={() => {
+                setRemoveStale(false)
+                setRemoveError("")
+                setRemoveTarget({ updatedAt: surety.updatedAt, suretyName: surety.suretyName, status: surety.status })
+              }}>
+                Remove surety
               </Button>
             )}
-            {status === SuretyStatus.AgreementRecorded && (
-              <Button variant="outline" disabled={retrying} onClick={handleRetry}>Retry identity check</Button>
+            {(status === SuretyStatus.AgreementRecorded || status === SuretyStatus.AwaitingSurety) && (
+              <Button variant="outline" disabled={retrying} onClick={handleRetry}>
+                {retrying && <Spinner size={18} />}
+                {retrying ? "Checking identity…" : "Retry identity check"}
+              </Button>
             )}
             {retryError && <p role="alert">{retryError}</p>}
             {canReview && (needsHandoff || demoPhotoFallback) && (
@@ -223,6 +264,30 @@ export default function SuretyReviewCard({
           onDismiss={dismissReview}
           onSubmit={handleDecision}
         />
+      )}
+      {removeTarget && (
+        <Modal open onDismiss={() => !removing && setRemoveTarget(undefined)} contentClassName={styles.dialog} showCloseButton={!removing}>
+          <div className={styles.dialogForm}>
+            <DialogTitle>Remove surety?</DialogTitle>
+            <DialogDescription>
+              {removeTarget.status === SuretyStatus.Accepted
+                ? `Accepted surety ${removeTarget.suretyName ?? "(name unavailable)"} will be archived, the accepted count will decrease, and the slot will reopen for nomination.`
+                : `Surety ${removeTarget.suretyName ?? "(name unavailable)"} will be archived and the slot will reopen for nomination.`}
+            </DialogDescription>
+            <label>
+              Reason for removal
+              <textarea required maxLength={1000} value={removeReason} onChange={(event) => setRemoveReason(event.target.value)} />
+            </label>
+            {removeError && <p role="alert">{removeError}</p>}
+            <div className={styles.actions}>
+              <Button variant="outline" disabled={removing} onClick={() => setRemoveTarget(undefined)}>Cancel</Button>
+              <Button variant="brand" disabled={removing || removeStale || !removeReason.trim()} onClick={handleRemove}>
+                {removing && <Spinner size={18} inverse />}
+                {removing ? "Removing…" : "Remove surety"}
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </section>
   )

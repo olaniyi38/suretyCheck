@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react"
+import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import Modal from "~/components/Modal"
 import { DialogTitle } from "~/shadcn/ui/dialog"
@@ -6,7 +7,6 @@ import { RejectReason } from "~/types/enums"
 import styles from "./styles.module.css"
 
 export enum ReviewAction {
-  Consent = "consent",
   Accept = "accept",
   Reject = "reject",
   Handoff = "handoff",
@@ -19,7 +19,6 @@ export const REJECTION_LABELS: Record<RejectReason, string> = {
 }
 
 const TITLES: Record<ReviewAction, string> = {
-  [ReviewAction.Consent]: "Confirm in person",
   [ReviewAction.Accept]: "Accept surety",
   [ReviewAction.Reject]: "Reject surety",
   [ReviewAction.Handoff]: "Hand off to the court’s existing process",
@@ -47,18 +46,17 @@ export default function DecisionDialog({ action, photoUnavailable, onDismiss, on
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const isAccept = action === ReviewAction.Accept
-  const isConsent = action === ReviewAction.Consent
   const isReject = action === ReviewAction.Reject
   const needsNote =
     isAccept || action === ReviewAction.Handoff || reason === RejectReason.Other
   const canSubmit =
-    (!(isAccept || isConsent) || checked) &&
+    (!isAccept || checked) &&
     (!isReject || !!reason) &&
     (!needsNote || !!note.trim())
   const title = TITLES[action]
   const faceCheckLabel = photoUnavailable
-    ? "I checked the person’s face against their identification at the counter."
-    : "I compared the person’s face with the LASRRA photo at the counter."
+    ? "I verified the surety’s identity in person using the identification they presented."
+    : "I verified the surety’s identity in person by comparing them with the LASRRA photo."
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -84,16 +82,14 @@ export default function DecisionDialog({ action, photoUnavailable, onDismiss, on
     >
       <DialogTitle>{title}</DialogTitle>
       <form className={styles.dialogForm} onSubmit={handleSubmit}>
-        {(isAccept || isConsent) && (
+        {isAccept && (
           <label className={styles.checkbox}>
             <input
               type="checkbox"
               checked={checked}
               onChange={(event) => setChecked(event.target.checked)}
             />
-            {isAccept
-              ? faceCheckLabel
-              : "I confirm this person is present and agreed to stand as surety."}
+            {faceCheckLabel}
           </label>
         )}
         {isReject && (
@@ -141,7 +137,8 @@ export default function DecisionDialog({ action, photoUnavailable, onDismiss, on
             Cancel
           </Button>
           <Button type="submit" variant="brand" disabled={busy || !canSubmit}>
-            {title}
+            {busy && <Spinner size={18} inverse />}
+            {busy ? "Saving…" : title}
           </Button>
         </div>
       </form>

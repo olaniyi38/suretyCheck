@@ -84,6 +84,45 @@ describe("Supabase workflow repository", () => {
     await expect(review.getCaseDetail(caseDocument.id)).rejects.toThrow("Invalid case detail response.")
   })
 
+  it("accepts legacy case documents without a nominator and rejects malformed nominator values", async () => {
+    const legacyCase = { ...caseDocument, nominator: undefined }
+    callWorkflow.mockResolvedValueOnce({ caseDocument: legacyCase, sureties: [], nominationHistory: [] })
+    await expect(review.getCaseDetail(caseDocument.id)).resolves.toMatchObject({ caseDocument: legacyCase })
+
+    callWorkflow.mockResolvedValueOnce({
+      caseDocument: { ...legacyCase, nominator: { name: "Incomplete" } },
+      sureties: [], nominationHistory: [],
+    })
+    await expect(review.getCaseDetail(caseDocument.id)).rejects.toThrow("Invalid case detail response.")
+  })
+
+  it("parses a first-unlock response with missing nominator details and public surety names", async () => {
+    callWorkflow.mockResolvedValueOnce({
+      kind: UnlockResultKind.Unlocked,
+      caseId: caseDocument.id,
+      nominatorRequired: true,
+      summary: {
+        court: CourtId.Ikeja,
+        chargeNo: caseDocument.chargeNo,
+        defendantName: caseDocument.defendant.fullName,
+        bondAmountNaira: caseDocument.bondAmountNaira,
+        suretiesRequired: 1,
+        courtAreaLgas: caseDocument.courtAreaLgas,
+      },
+      projection: {
+        slots: [{ slot: 1, state: "awaiting_surety", canReplace: false, suretyName: "A Surety" }],
+      },
+    })
+
+    await expect(supabaseRepository.getNominatorSession("token")).resolves.toMatchObject({
+      kind: NominatorSessionKind.Unlocked,
+      caseView: {
+        nominatorRequired: true,
+        slots: [{ suretyName: "A Surety" }],
+      },
+    })
+  })
+
   it("uses separate operations for the badge count and paged inbox", async () => {
     const page = { messages: [], hasNext: false }
     callWorkflow.mockResolvedValueOnce(21).mockResolvedValueOnce(page)

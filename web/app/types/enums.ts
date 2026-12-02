@@ -152,6 +152,7 @@ export enum NominationResultKind {
 
 export enum NominatorIntent {
   Unlock = "unlock",
+  SaveDetails = "save_details",
   Nominate = "nominate",
 }
 

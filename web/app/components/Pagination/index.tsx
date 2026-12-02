@@ -6,6 +6,7 @@ interface PaginationProps {
   totalPages: number
   totalElements: number
   pageSize: number
+  label?: string
   onPageChange: (page: number) => void
 }
 
@@ -19,6 +20,7 @@ const Pagination = ({
   totalElements,
   pageSize,
   onPageChange,
+  label = "Pages",
 }: PaginationProps) => {
   const firstPage = Math.max(
     0,
@@ -32,7 +34,7 @@ const Pagination = ({
   const lastResult = totalElements === 0 ? 0 : Math.min((page + 1) * pageSize, totalElements)
 
   return (
-    <nav className={styles.pagination} aria-label="Applicants pagination">
+    <nav className={styles.pagination} aria-label={label}>
       <p className={styles.summary}>
         Showing {firstResult}&ndash;{lastResult} of {totalElements}
       </p>

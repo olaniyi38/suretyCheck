@@ -1,14 +1,14 @@
-import {createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, resendAccess, unlockCase} from "./cases.ts";
+import {createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, removeNominator, resendAccess, saveNominatorDetails, unlockCase} from "./cases.ts";
 import {
-  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety,
+  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety, removeSurety,
   markBondSigned, nominateSurety, replaceSurety, retrySuretyReview,
 } from "./sureties.ts";
 import {type Account, type Database, connect, isInput, requireRegistrar, WorkflowError} from "./support.ts";
 
 const operations = {
   registrarSession: (account: Account) => ({uid: account.uid, name: requireRegistrar(account), email: account.email}),
-  createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, resendAccess, unlockCase,
-  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety,
+  createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, removeNominator, resendAccess, saveNominatorDetails, unlockCase,
+  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety, removeSurety,
   markBondSigned, nominateSurety, replaceSurety, retrySuretyReview,
 };
 

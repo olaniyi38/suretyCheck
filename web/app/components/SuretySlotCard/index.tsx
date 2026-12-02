@@ -7,6 +7,7 @@ import styles from "./styles.module.css"
 interface SuretySlotCardProps {
   slotNumber: number
   statusLabel: string
+  suretyName?: string
   tone: StatusTone
   note?: string
   actionLabel?: string
@@ -16,6 +17,7 @@ interface SuretySlotCardProps {
 const SuretySlotCard = ({
   slotNumber,
   statusLabel,
+  suretyName,
   tone,
   note,
   actionLabel,
@@ -31,6 +33,7 @@ const SuretySlotCard = ({
       </div>
 
       {note && <p className={styles.note}>{note}</p>}
+      {suretyName && <p className={styles.note}>{suretyName}</p>}
 
       {showAction && (
         <Button className={styles.action} type="button" variant="brandOutline" onClick={onAction}>

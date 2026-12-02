@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import Spinner from "~/components/Spinner"
+import SuretyPhoto from "~/components/SuretyPhoto"
 import Button from "~/components/Button"
 import FormField from "~/components/FormField"
 import { validateNominationLagId } from "~/lib/validation"
@@ -95,7 +97,17 @@ export default function NominationPanel({
             setError("")
           }}
         />
-        {identity && <p>Matched name: {identity.fullName}</p>}
+        {identity?.kind === "registrar" && (
+          <div className={styles.identityPreview}>
+            <SuretyPhoto src={identity.photoUrl} />
+            <dl>
+              <div><dt>Full name</dt><dd>{identity.fullName || "Unavailable"}</dd></div>
+              <div><dt>LASRRA address</dt><dd>{identity.fullAddress || "Unavailable"}</dd></div>
+              <div><dt>Phone</dt><dd>{identity.phone || "Unavailable"}</dd></div>
+              <div><dt>Email</dt><dd>{identity.email || "Unavailable"}</dd></div>
+            </dl>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className={styles.actions}>
           <Button
@@ -107,7 +119,8 @@ export default function NominationPanel({
             Cancel
           </Button>
           <Button type="submit" variant="brand" disabled={busy}>
-            {identity
+            {busy && <Spinner size={18} inverse />}
+            {busy ? (identity ? "Nominating…" : "Finding surety…") : identity
               ? replace
                 ? "Replace surety"
                 : "Nominate surety"

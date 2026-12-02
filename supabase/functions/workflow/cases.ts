@@ -3,12 +3,13 @@ import {maskPhone} from "./identity.ts";
 import {CaseStatus, ConditionCode, CourtId, Relationship, SuretyStatus, UnlockResultKind} from "./states.ts";
 import {
   type Account, type CaseRecord, type DemoInboxMessage, type Input, type Surety, type SuretyRow, type Transaction,
-  accessAttemptsLimit, caseId, digest, ensureOpen, expiredLink,
-  isInput, issueAccess, loadCase, queueMessage, requireRegistrar, text, tokenValue,
+  accessAttemptsLimit, caseId, digest, ensureCaseAccess, ensureOpen, expiredLink,
+  isInput, issueAccess, loadCase, queueMessage, requireRegistrar, saveCase, saveSurety, text, tokenValue,
   transact, verifyCode, WorkflowError,
 } from "./support.ts";
 
 async function sendAccess(tx: Transaction, record: CaseRecord, credentials: ReturnType<typeof issueAccess>) {
+  if (!record.nominator) return;
   const path = `/n/${credentials.token}`;
   await queueMessage(tx, record.id, {
     channel: "sms", kind: "nominator_link", toMasked: maskPhone(record.nominator.phone),
@@ -28,7 +29,7 @@ async function sendAccess(tx: Transaction, record: CaseRecord, credentials: Retu
  * @param input Unparsed operation fields.
  * @return The normalized case details.
  */
-function parseCreateCase(input: Input) {
+export function parseCreateCase(input: Input) {
   const {court, bondAmountNaira, bailGrantedAt, suretiesRequired} = input;
   if (
     (court !== CourtId.Ikeja && court !== CourtId.Yaba) ||
@@ -60,31 +61,23 @@ function parseCreateCase(input: Input) {
       {custodyFacility: text(custodyFacility, "custody facility")} :
       {}),
   };
-  const nominatorFields = isInput(input.nominator) ? input.nominator : {};
-  const {relationship} = nominatorFields;
-  const phone = text(nominatorFields.phone, "phone number", 24);
-  const email = nominatorFields.email ?
-    text(nominatorFields.email, "email address", 254) :
-    "";
-  if (
-    (relationship !== Relationship.Counsel && relationship !== Relationship.Parent &&
+  const nominator = input.nominator === undefined ? undefined : parseNominator(input.nominator);
+  const chargeNo = text(input.chargeNo, "charge number");
+  return {court, courtAreaLgas, chargeNo, defendant, ...(nominator ? {nominator} : {}), bondAmountNaira, bailGrantedAt, suretiesRequired};
+}
+
+function parseNominator(value: unknown) {
+  if (!isInput(value)) throw new WorkflowError("invalid-argument", "Invalid nominator contact details.");
+  const {relationship} = value;
+  const phone = text(value.phone, "phone number", 24);
+  const email = value.email ? text(value.email, "email address", 254) : "";
+  if ((relationship !== Relationship.Counsel && relationship !== Relationship.Parent &&
       relationship !== Relationship.Sibling && relationship !== Relationship.Other) ||
     !/^\+?[\d ()-]{10,24}$/.test(phone) ||
-    (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-  ) {
-    throw new WorkflowError(
-      "invalid-argument",
-      "Invalid nominator contact details.",
-    );
+    (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    throw new WorkflowError("invalid-argument", "Invalid nominator contact details.");
   }
-  const nominator = {
-    name: text(nominatorFields.name, "nominator name"),
-    relationship,
-    phone,
-    ...(email ? {email} : {}),
-  };
-  const chargeNo = text(input.chargeNo, "charge number");
-  return {court, courtAreaLgas, chargeNo, defendant, nominator, bondAmountNaira, bailGrantedAt, suretiesRequired};
+  return {name: text(value.name, "nominator name"), relationship, phone, ...(email ? {email} : {})};
 }
 
 /**
@@ -175,7 +168,7 @@ export async function unlockCase(account: Account, input: Input) {
     const slots = sureties.map(({record: surety, replaceable}) => ({
       ...publicSlot(surety), canReplace: replaceable === true,
     }));
-    return {kind: UnlockResultKind.Unlocked, caseId: record.id, summary, projection: {
+    return {kind: UnlockResultKind.Unlocked, caseId: record.id, nominatorRequired: !record.nominator, summary, projection: {
       caseId: record.id, caseStatus: record.status, suretiesRequired: record.suretiesRequired,
       acceptedCount: record.acceptedCount, slots, updatedAt: record.updatedAt,
     }};
@@ -184,16 +177,94 @@ export async function unlockCase(account: Account, input: Input) {
 
 function publicSlot(surety: Surety) {
   const {slot, status, checks, decision} = surety;
-  if (status === SuretyStatus.AgreementRecorded) return {slot, state: "agreement_recorded"};
+  const name = surety.suretyName ? {suretyName: surety.suretyName} : {};
+  if (status === SuretyStatus.AgreementRecorded) return {slot, ...name, state: "agreement_recorded"};
   if (status === SuretyStatus.AwaitingReview) {
-    if (requiresHandoff(surety)) return {slot, state: "handoff_required"};
-    return {slot, state: checks?.inCourtArea ? "awaiting_face_check" : "check_needed"};
+    if (requiresHandoff(surety)) return {slot, ...name, state: "handoff_required"};
+    return {slot, ...name, state: checks?.inCourtArea ? "awaiting_face_check" : "check_needed"};
   }
   if (status === SuretyStatus.HandedOff) {
-    return {slot, state: status, reason: "The registry referred this surety to the court’s existing process."};
+    return {slot, ...name, state: status, reason: "The registry referred this surety to the court’s existing process."};
   }
-  if (status === SuretyStatus.Rejected) return {slot, state: status, reason: decision?.explanation ?? rejectionLabel(decision?.reason ?? "")};
-  return {slot, state: status};
+  if (status === SuretyStatus.Rejected) return {slot, ...name, state: status, reason: decision?.explanation ?? rejectionLabel(decision?.reason ?? "")};
+  return {slot, ...name, state: status};
+}
+
+export async function saveNominatorDetails(account: Account, input: Input) {
+  if (!account.anonymous) throw new WorkflowError("permission-denied", "Public access required.");
+  const id = caseId(input.caseId);
+  const nominator = parseNominator(input.nominator);
+  return await transact(account.db, async (tx) => {
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    await ensureCaseAccess(tx, account, id);
+    if (record.nominator) return {nominatorRequired: false};
+    await saveCase(tx, {...record, nominator, updatedAt: Date.now()});
+    return {nominatorRequired: false};
+  });
+}
+
+export async function removeNominator(account: Account, input: Input) {
+  requireRegistrar(account);
+  const id = caseId(input.caseId);
+  const credentials = issueAccess();
+  const expectedCaseUpdatedAt = input.expectedCaseUpdatedAt;
+  const expectedRows = input.expectedPublicNominations;
+  if (typeof expectedCaseUpdatedAt !== "number" || !Number.isSafeInteger(expectedCaseUpdatedAt) || !Array.isArray(expectedRows)) {
+    throw new WorkflowError("invalid-argument", "Refresh the case before removing the nominator.");
+  }
+  const expectedBySlot = new Map<number, number>();
+  for (const value of expectedRows) {
+    if (!isInput(value) || !Number.isSafeInteger(value.slot) || !Number.isSafeInteger(value.updatedAt)) {
+      throw new WorkflowError("invalid-argument", "Refresh the case before removing the nominator.");
+    }
+    expectedBySlot.set(value.slot as number, value.updatedAt as number);
+  }
+  return await transact(account.db, async (tx) => {
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    if (!record.nominator) throw new WorkflowError("failed-precondition", "This case has no nominator.");
+    if (record.updatedAt !== expectedCaseUpdatedAt) {
+      throw new WorkflowError("failed-precondition", "The case changed. Review the updated case before removing the nominator.");
+    }
+    const rows = await listSuretyRows(tx, id);
+    const attached = rows.filter(({record: surety}) => surety.nominatedBy === "nominator" && surety.status !== SuretyStatus.AwaitingNomination);
+    if (attached.length !== expectedBySlot.size || attached.some(({record: surety}) => expectedBySlot.get(surety.slot) !== surety.updatedAt)) {
+      throw new WorkflowError("failed-precondition", "Nominations changed. Review the updated case before removing the nominator.");
+    }
+    const now = Math.max(Date.now(), record.updatedAt + 1, ...rows.map(({record: surety}) => surety.updatedAt + 1));
+    for (const {record: surety} of rows) {
+      if (surety.nominatedBy !== "nominator" || surety.status === SuretyStatus.AwaitingNomination) continue;
+      const history = {
+        suretyName: surety.suretyName, nominatedAt: surety.nominatedAt,
+        nominatedBy: surety.nominatedBy, nominationActor: surety.nominationActor,
+        status: surety.status,
+        reason: surety.handoff?.reason ?? surety.decision?.explanation,
+        rejectionReason: surety.decision?.reason,
+        resolvedBy: surety.handoff?.byName ?? surety.decision?.decidedByName,
+        resolvedAt: surety.updatedAt,
+        decision: surety.decision,
+        handoff: surety.handoff,
+      };
+      await tx`insert into suretycheck.nomination_history (case_id, slot, record)
+        values (${id}, ${surety.slot}, ${tx.json(history)})`;
+      await saveSurety(tx, {
+        id: surety.id, caseId: id, slot: surety.slot,
+        status: SuretyStatus.AwaitingNomination, updatedAt: now,
+      });
+    }
+    const removedSlots = new Set(attached.map(({record: surety}) => surety.slot));
+    const acceptedCount = rows.filter(({record: surety}) =>
+      surety.status === SuretyStatus.Accepted && !removedSlots.has(surety.slot),
+    ).length;
+    const caseStatus = acceptedCount >= record.suretiesRequired ? CaseStatus.SuretiesVerified : CaseStatus.AwaitingSureties;
+    const {nominator: _nominator, ...caseWithoutNominator} = record;
+    await saveCase(tx, {...caseWithoutNominator, acceptedCount, status: caseStatus, updatedAt: now});
+    await tx`update suretycheck.case_access set token_hash = ${credentials.tokenHash},
+      code_hash = ${credentials.codeHash}, attempts = 0 where case_id = ${id}`;
+    await tx`delete from suretycheck.nominator_grants where case_id = ${id}`;
+    return {token: credentials.token, accessCode: credentials.accessCode};
+  });
 }
 
 /**

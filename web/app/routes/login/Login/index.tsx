@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from "react"
-import { Form, useActionData } from "react-router"
+import { Form, useActionData, useNavigation } from "react-router"
+import Spinner from "~/components/Spinner"
 import BrandLogo from "~/components/BrandLogo"
 import Button from "~/components/Button"
 import FormField from "~/components/FormField"
@@ -19,6 +20,8 @@ const INITIAL_VALUES = {
 const MISSING_FIELDS_MESSAGE = "Enter your email and password."
 
 const Login = () => {
+  const navigation = useNavigation()
+  const isSubmitting = navigation.state !== "idle" && navigation.formMethod === "POST"
   const actionData = useActionData<LoginActionData>()
   const { values, handleChange } = useFormFields(INITIAL_VALUES)
   const [formError, setFormError] = useState("")
@@ -79,8 +82,9 @@ const Login = () => {
             onChange={handleChange}
           />
 
-          <Button className={styles.submit} type="submit" variant="brand">
-            Sign in
+          <Button className={styles.submit} type="submit" variant="brand" disabled={isSubmitting}>
+            {isSubmitting && <Spinner size={18} inverse />}
+            {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </Form>
 

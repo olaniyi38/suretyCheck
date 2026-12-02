@@ -184,6 +184,7 @@ export async function unlockCase(account: Account, input: Input) {
 
 function publicSlot(surety: Surety) {
   const {slot, status, checks, decision} = surety;
+  if (status === SuretyStatus.AgreementRecorded) return {slot, state: "agreement_recorded"};
   if (status === SuretyStatus.AwaitingReview) {
     if (requiresHandoff(surety)) return {slot, state: "handoff_required"};
     return {slot, state: checks?.inCourtArea ? "awaiting_face_check" : "check_needed"};

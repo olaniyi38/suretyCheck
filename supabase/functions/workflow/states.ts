@@ -7,6 +7,7 @@ export enum CaseStatus {
 export enum SuretyStatus {
   AwaitingNomination = "awaiting_nomination",
   AwaitingSurety = "awaiting_surety",
+  AgreementRecorded = "agreement_recorded",
   AwaitingReview = "awaiting_review",
   Accepted = "accepted",
   Declined = "declined",

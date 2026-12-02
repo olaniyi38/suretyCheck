@@ -64,6 +64,7 @@ export type Surety = {
   nominationCheck?: {found: boolean};
   confirmedVia?: string;
   confirmedAt?: number;
+  confirmedBy?: string;
   reference?: string;
   outcome?: string;
   reviewBlockers?: string[];

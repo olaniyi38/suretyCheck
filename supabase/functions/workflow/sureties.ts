@@ -1,11 +1,11 @@
 import {type Identity, lookupIdentity, maskPhone, parseLagId} from "./identity.ts";
 import {addressLga, addressStreet, normalisePlace, requiresHandoff} from "./review.ts";
-import {CaseStatus, ConfirmationResponse, IdentityLookupKind, NominationResultKind, RejectReason, ReviewDecision, SuretyStatus} from "./states.ts";
+import {CaseStatus, IdentityLookupKind, NominationResultKind, RejectReason, ReviewDecision, SuretyStatus} from "./states.ts";
 import {
-  type Account, type CaseRecord, type Input, type Surety, type SuretyRow, type Transaction,
-  caseId, confirmationTtlMs, digest, ensureCaseAccess, ensureOpen, expiredLink,
-  isInput, issueToken, loadCase, loadSurety, queueMessage, requireRegistrar,
-  saveCase, saveSurety, slotNumber, text, tokenValue, transact, WorkflowError,
+  type Account, type CaseRecord, type Input, type Surety, type SuretyRow,
+  caseId, ensureCaseAccess, ensureOpen,
+  isInput, issueToken, loadCase, loadSurety, requireRegistrar,
+  saveCase, saveSurety, slotNumber, text, transact, WorkflowError,
 } from "./support.ts";
 
 const maxLookupsPerMinute = 12;
@@ -83,7 +83,6 @@ async function nominate(account: Account, input: Input, replace: boolean) {
   const actor = nominationActor(account, input);
   const original = await reserveLookup(account, id, slot, replace);
   const identity = await lookupIdentity(lagId);
-  const token = issueToken();
   return await transact(account.db, async (tx) => {
     const record = await loadCase(tx, id);
     ensureOpen(record);
@@ -105,60 +104,13 @@ async function nominate(account: Account, input: Input, replace: boolean) {
       suretyName: identity.fullName, nominatedBy: account.registrarName ? "registrar" : "nominator",
       status: SuretyStatus.AwaitingSurety, nominationCheck: {found: true}, nominatedAt: now, updatedAt: now,
     });
-    await tx`insert into suretycheck.confirmation_credentials (case_id, slot, token_hash, expires_at)
-      values (${id}, ${slot}, ${digest(token)}, ${new Date(now + confirmationTtlMs)})
-      on conflict (case_id, slot) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at`;
     await saveCase(tx, {...record, updatedAt: now});
-    if (identity.phone) {
-      const path = `/s/${token}`;
-      await queueMessage(tx, id, {
-        suretyId: current.id, channel: "sms", kind: "surety_confirmation",
-        toMasked: maskPhone(identity.phone), body: `SuretyCheck: review your nomination at ${path}`, path,
-      }, current.id);
-    } else {
-      await tx`delete from suretycheck.demo_inbox where id = ${current.id}`;
-    }
     return {kind: NominationResultKind.Confirmed};
   });
 }
 
 export const nominateSurety = (account: Account, input: Input) => nominate(account, input, false);
 export const replaceSurety = (account: Account, input: Input) => nominate(account, input, true);
-
-type Confirmation = {case_id: string; slot: number; token_hash: string; expires_at: Date};
-
-async function findConfirmation(account: Account, token: unknown) {
-  const hash = digest(tokenValue(token));
-  const [credential] = await account.db<Confirmation[]>`
-    select case_id, slot, token_hash, expires_at from suretycheck.confirmation_credentials where token_hash = ${hash}
-  `;
-  if (!credential) throw expiredLink();
-  return credential;
-}
-
-// Mutations for a case always acquire its row lock before reading or updating a slot.
-async function pending(tx: Transaction, id: string, slot: number, link?: Confirmation) {
-  const record = await loadCase(tx, id);
-  const surety = (await loadSurety(tx, id, slot))?.record;
-  const [credential] = await tx<Confirmation[]>`
-    select case_id, slot, token_hash, expires_at from suretycheck.confirmation_credentials
-    where case_id = ${id} and slot = ${slot}
-  `;
-  if (record.status === CaseStatus.BondSigned || !surety || surety.status !== SuretyStatus.AwaitingSurety ||
-    !surety.lagId || !credential ||
-    (link && (credential.token_hash !== link.token_hash || credential.expires_at.getTime() <= Date.now()))) {
-    throw expiredLink();
-  }
-  return {record, surety: {...surety, lagId: surety.lagId}, credential};
-}
-
-export async function getConfirmation(account: Account, input: Input) {
-  const link = await findConfirmation(account, input.token);
-  return await transact(account.db, async (tx) => {
-    const {record} = await pending(tx, link.case_id, link.slot, link);
-    return {defendantName: record.defendant.fullName, court: record.court, bondAmountNaira: record.bondAmountNaira};
-  });
-}
 
 function reviewEvidence(record: CaseRecord, identity: Identity | null, now: number) {
   const lga = identity ? addressLga(identity.address) : null;
@@ -181,40 +133,38 @@ function reviewEvidence(record: CaseRecord, identity: Identity | null, now: numb
   };
 }
 
-async function confirm(account: Account, id: string, slot: number, via: string, link?: Confirmation, expectedUpdatedAt?: number) {
-  const original = await transact(account.db, (tx) => pending(tx, id, slot, link));
-  if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== original.surety.updatedAt) {
-    throw new WorkflowError("failed-precondition", "This nomination has changed.");
-  }
-  const identity = await lookupIdentity(original.surety.lagId);
+/** Fetches evidence for an agreed nomination with a locked recheck.
+ * @param account Registrar account.
+ * @param id Case ID.
+ * @param slot Surety slot.
+ * @return The review reference.
+ */
+async function fetchReview(account: Account, id: string, slot: number) {
+  const original = await transact(account.db, async (tx) => {
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    const surety = (await loadSurety(tx, id, slot))?.record;
+    if (surety?.status !== SuretyStatus.AgreementRecorded || !surety.lagId) {
+      throw new WorkflowError("failed-precondition", "This nomination is no longer awaiting a check.");
+    }
+    return {...surety, lagId: surety.lagId};
+  });
+  const identity = await lookupIdentity(original.lagId);
   return await transact(account.db, async (tx) => {
-    const {record, surety, credential} = await pending(tx, id, slot, link);
-    if (credential.token_hash !== original.credential.token_hash) throw expiredLink();
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    const surety = (await loadSurety(tx, id, slot))?.record;
+    if (surety?.status !== SuretyStatus.AgreementRecorded ||
+        surety.id !== original.id || surety.updatedAt !== original.updatedAt ||
+        surety.lagId !== original.lagId) {
+      throw new WorkflowError("failed-precondition", "This nomination has changed.");
+    }
     const now = Date.now();
     const reference = issueToken().slice(0, 12);
-    await saveSurety(tx, {...surety, ...reviewEvidence(record, identity, now), status: SuretyStatus.AwaitingReview,
-      confirmedVia: via, confirmedAt: now, reference, updatedAt: now});
+    await saveSurety(tx, {...surety, ...reviewEvidence(record, identity, now),
+      status: SuretyStatus.AwaitingReview, reference, updatedAt: now});
     await saveCase(tx, {...record, updatedAt: now});
-    await tx`delete from suretycheck.confirmation_credentials where case_id = ${id} and slot = ${slot}`;
     return {kind: "agreed", reference};
-  });
-}
-
-export async function respondToConfirmation(account: Account, input: Input) {
-  if (input.response !== ConfirmationResponse.Agree && input.response !== ConfirmationResponse.Decline) {
-    throw new WorkflowError("invalid-argument", "Choose agree or decline.");
-  }
-  const link = await findConfirmation(account, input.token);
-  const {case_id: id, slot} = link;
-  if (input.response === ConfirmationResponse.Agree) return await confirm(account, id, slot, "registered_phone", link);
-  return await transact(account.db, async (tx) => {
-    const {record, surety} = await pending(tx, id, slot, link);
-    const now = Date.now();
-    await saveSurety(tx, {...surety, status: SuretyStatus.Declined, updatedAt: now});
-    await saveCase(tx, {...record, updatedAt: now});
-    await tx`delete from suretycheck.confirmation_credentials where case_id = ${id} and slot = ${slot}`;
-    await tx`delete from suretycheck.demo_inbox where id = ${surety.id}`;
-    return {kind: "declined"};
   });
 }
 
@@ -226,10 +176,27 @@ export async function confirmInPerson(account: Account, input: Input) {
   const id = caseId(input.caseId);
   const slot = slotNumber(input.slot);
   const {updatedAt} = input;
-  if (updatedAt !== undefined && (typeof updatedAt !== "number" || !Number.isSafeInteger(updatedAt))) {
+  if (typeof updatedAt !== "number" || !Number.isSafeInteger(updatedAt)) {
     throw new WorkflowError("invalid-argument", "Invalid nomination update time.");
   }
-  return await confirm(account, id, slot, "in_person", undefined, updatedAt);
+  await transact(account.db, async (tx) => {
+    const record = await loadCase(tx, id);
+    ensureOpen(record);
+    const surety = (await loadSurety(tx, id, slot))?.record;
+    if (surety?.status !== SuretyStatus.AwaitingSurety || surety.updatedAt !== updatedAt) {
+      throw new WorkflowError("failed-precondition", "This nomination has changed.");
+    }
+    const now = Date.now();
+    await saveSurety(tx, {...surety, status: SuretyStatus.AgreementRecorded,
+      confirmedVia: "in_person", confirmedAt: now, confirmedBy: account.uid, updatedAt: now});
+    await saveCase(tx, {...record, updatedAt: now});
+  });
+  return await fetchReview(account, id, slot);
+}
+
+export async function retrySuretyReview(account: Account, input: Input) {
+  requireRegistrar(account);
+  return await fetchReview(account, caseId(input.caseId), slotNumber(input.slot));
 }
 
 export async function decideSurety(account: Account, input: Input) {
@@ -320,7 +287,6 @@ export async function markBondSigned(account: Account, input: Input) {
     const now = Date.now();
     await saveCase(tx, {...record, status: CaseStatus.BondSigned, bondSignedAt: now, updatedAt: now});
     await tx`delete from suretycheck.nominator_grants where case_id = ${id}`;
-    await tx`delete from suretycheck.confirmation_credentials where case_id = ${id}`;
     await tx`update suretycheck.sureties set record = record #- '{display,photoUrl}' where case_id = ${id}`;
     return {status: CaseStatus.BondSigned};
   });

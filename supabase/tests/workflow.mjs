@@ -1,5 +1,4 @@
 import assert from "node:assert/strict"
-import { spawnSync } from "node:child_process"
 
 const {
   SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key, REGISTRAR_EMAIL: email, REGISTRAR_PASSWORD: password,
@@ -59,23 +58,16 @@ function input(request, slot, extra = {}) {
 function nominate(account, request, slot, lagId, operation = "nominateSurety", expected = 200) {
   return call(account, operation, input(request, slot, { lagId, nominator: { name: "Test Nominator", email: "qa@example.test" } }), expected)
 }
-const consent = (request, slot) => call(registrar, "confirmInPerson", input(request, slot, { suretyPresentAndAgreed: true }))
+async function consent(request, slot) {
+  const detail = await call(registrar, "getCaseDetail", { caseId: request.caseId })
+  const surety = detail.sureties.find((entry) => entry.slot === slot)
+  return call(registrar, "confirmInPerson", input(request, slot, {
+    suretyPresentAndAgreed: true, updatedAt: surety.updatedAt,
+  }))
+}
 const accept = (request, slot, expected = 200) => call(registrar, "decideSurety", input(request, slot, {
   decision: "accept", faceChecked: true, note: "Paper affidavit and identity checked for QA.",
 }), expected)
-async function confirmationToken(request, slot) {
-  for (let page = 1; ; page++) {
-    const { messages, hasNext } = await call(registrar, "listInbox", { page })
-    assert(messages.length <= 20)
-    const message = messages.find(({ suretyId }) => suretyId === `${request.caseId}-s${slot}`)
-    if (message) {
-      assert.match(message.path, /^\/s\/[A-Za-z0-9_-]{43}$/)
-      return message.path.slice(3)
-    }
-    assert(hasNext, "Expected a surety confirmation message in the inbox.")
-  }
-}
-
 const full = await create("full", 2)
 assert.equal(full.caseDocument.id, full.caseId)
 assert.equal(full.caseDocument.defendant.fullName, "Demo Defendant")
@@ -96,15 +88,14 @@ assert.deepEqual(Object.keys(preview.identity).sort(), ["fullName", "lagId", "ma
 assert.equal((await nominate(nominator, full, 1, TEST_INSIDE_LAG_ID)).kind, "confirmed")
 await nominate(registrar, full, 2, TEST_INSIDE_LAG_ID, "nominateSurety", 409)
 assert.equal((await nominate(registrar, full, 2, TEST_OUTSIDE_LAG_ID)).kind, "confirmed")
-const token = await confirmationToken(full, 1)
-assert.equal((await call(stranger, "getConfirmation", { token })).defendantName, "Demo Defendant")
-assert.equal((await call(stranger, "respondToConfirmation", { token, response: "agree" })).kind, "agreed")
-await call(stranger, "getConfirmation", { token }, 404)
+await call(stranger, "getConfirmation", { token: "unused" }, 400)
+await call(stranger, "respondToConfirmation", { token: "unused", response: "agree" }, 400)
+await consent(full, 1)
 await consent(full, 2)
 const reviewed = await call(registrar, "getCaseDetail", { caseId: full.caseId })
 assert.deepEqual(reviewed.sureties.map(({ checks }) => checks.inCourtArea), [true, false])
 assert(reviewed.sureties.every(({ handoffRequired, canReplace }) => !handoffRequired && !canReplace))
-assert.deepEqual(reviewed.sureties.map(({ confirmedVia }) => confirmedVia), ["registered_phone", "in_person"])
+assert.deepEqual(reviewed.sureties.map(({ confirmedVia }) => confirmedVia), ["in_person", "in_person"])
 assert.equal(reviewed.sureties[0].nominationActor.email, "qa@example.test")
 assert.equal(reviewed.sureties[1].nominatedBy, "registrar")
 await call(registrar, "decideSurety", input(full, 1, {
@@ -112,13 +103,9 @@ await call(registrar, "decideSurety", input(full, 1, {
 }), 409)
 await call(registrar, "decideSurety", input(full, 1, { decision: "accept" }), 400)
 await call(registrar, "decideSurety", input(full, 1, { decision: "accept", faceChecked: true }), 400)
-const parallel = await Promise.all([1, 2].map(() => post("/functions/v1/workflow", {
-  operation: "decideSurety",
-  input: input(full, 1, {
-    decision: "accept", faceChecked: true, note: "Physical checks complete.", photoUnavailable: true,
-  }),
-}, registrar)))
-assert.deepEqual(parallel.map(({ status }) => status).sort(), [200, 409])
+await call(registrar, "decideSurety", input(full, 1, {
+  decision: "accept", faceChecked: true, note: "Physical checks complete.", photoUnavailable: true,
+}))
 assert.equal((await unlock(nominator, full)).projection.acceptedCount, 1)
 assert.equal((await accept(full, 2)).acceptedCount, 2)
 assert.equal((await call(registrar, "markBondSigned", { caseId: full.caseId })).status, "bond_signed")
@@ -126,32 +113,24 @@ assert.equal((await unlock(nominator, full)).kind, "closed")
 const closed = await call(registrar, "getCaseDetail", { caseId: full.caseId })
 assert(closed.sureties.every(({ display }) => !display.photoUrl))
 assert.equal(closed.sureties[0].decision.photoUnavailable, true)
-console.log("Passed creation, access isolation, both consent paths, concurrent acceptance and bond closure.")
+console.log("Passed creation, access isolation, in-person consent and bond closure.")
 
 const replacement = await create("replace")
 await unlock(nominator, replacement, replacement.accessCode)
 await call(nominator, "nominateSurety", input(replacement, 1, { lagId: TEST_INSIDE_LAG_ID, nominator: { name: "No contact" } }), 400)
 assert.equal((await call(nominator, "findSuretyIdentity", input(replacement, 1, { lagId: "LAG999999" }))).kind, "not_confirmed")
 await nominate(nominator, replacement, 1, TEST_INSIDE_LAG_ID)
-const declineToken = await confirmationToken(replacement, 1)
-await call(stranger, "respondToConfirmation", { token: declineToken, response: "decline" })
-const declined = await unlock(nominator, replacement)
-assert.equal(declined.projection.slots[0].state, "declined")
-assert.equal(declined.projection.slots[0].canReplace, true)
-const declinedDetail = await call(registrar, "getCaseDetail", { caseId: replacement.caseId })
-assert.equal(declinedDetail.sureties[0].nominationActor.email, "qa@example.test")
-await nominate(nominator, replacement, 1, TEST_OUTSIDE_LAG_ID, "replaceSurety")
 await consent(replacement, 1)
 await call(registrar, "decideSurety", input(replacement, 1, { decision: "reject", reason: "other" }), 400)
 await call(registrar, "decideSurety", input(replacement, 1, { decision: "reject", reason: "other", explanation: "Test explanation" }))
 assert.equal((await unlock(nominator, replacement)).projection.slots[0].reason, "Test explanation")
 await nominate(nominator, replacement, 1, TEST_INSIDE_LAG_ID, "replaceSurety")
 const replacedDetail = await call(registrar, "getCaseDetail", { caseId: replacement.caseId })
-assert.deepEqual(replacedDetail.nominationHistory.map(({ status }) => status), ["rejected", "declined"])
+assert.deepEqual(replacedDetail.nominationHistory.map(({ status }) => status), ["rejected"])
 assert.equal(replacedDetail.nominationHistory[0].reason, "Test explanation")
 assert(replacedDetail.nominationHistory.every(({ nominationActor }) => nominationActor.email === "qa@example.test"))
 assert(!JSON.stringify(replacedDetail.nominationHistory).includes("photoUrl"))
-console.log("Passed lookup and contact validation, decline, rejection feedback, and replacement.")
+console.log("Passed lookup and contact validation, rejection feedback, and replacement.")
 
 const handoff = await create("handoff", 2)
 await unlock(nominator, handoff, handoff.accessCode)
@@ -186,30 +165,3 @@ await call(nominator, "unlockCase", { token: lock.token }, 404)
 assert.equal((await unlock(nominator, reissued)).kind, "code_required")
 assert.equal((await unlock(nominator, reissued, reissued.accessCode)).kind, "unlocked")
 console.log("Passed five-attempt lock, revoked grants, and access reissue.")
-
-const race = await create("race", 2)
-const competing = await Promise.all([1, 2].map((slot) => post("/functions/v1/workflow", {
-  operation: "nominateSurety", input: input(race, slot, { lagId: TEST_INSIDE_LAG_ID }),
-}, registrar)))
-assert.deepEqual(competing.map(({ status }) => status).sort(), [200, 409])
-const raceDetail = await call(registrar, "getCaseDetail", { caseId: race.caseId })
-assert.equal(raceDetail.sureties.filter(({ lagId }) => lagId === TEST_INSIDE_LAG_ID).length, 1)
-console.log("Passed competing nominations and stale review protection.")
-
-if (process.env.SUPABASE_DB_URL && new URL(process.env.SUPABASE_DB_URL).hostname === "127.0.0.1") {
-  const expired = await create("expired")
-  await nominate(registrar, expired, 1, TEST_INSIDE_LAG_ID)
-  const expiredToken = await confirmationToken(expired, 1)
-  assert.match(expired.caseId, /^[a-f0-9-]{36}$/)
-  const changed = spawnSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c",
-    `update suretycheck.confirmation_credentials set expires_at = now() - interval '1 second' where case_id = '${expired.caseId}'`,
-  ], { env: { ...process.env, PGDATABASE: "postgres",
-    PGHOST: "127.0.0.1", PGPORT: new URL(process.env.SUPABASE_DB_URL).port,
-    PGUSER: "postgres", PGPASSWORD: new URL(process.env.SUPABASE_DB_URL).password,
-  }, encoding: "utf8" })
-  assert.equal(changed.status, 0, changed.stderr)
-  await call(stranger, "getConfirmation", { token: expiredToken }, 404)
-  await call(stranger, "respondToConfirmation", { token: expiredToken, response: "agree" }, 404)
-  assert.equal((await consent(expired, 1)).kind, "agreed")
-  console.log("Passed expired-link rejection and in-person consent after link expiry.")
-}

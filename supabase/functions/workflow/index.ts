@@ -1,15 +1,15 @@
 import {createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, resendAccess, unlockCase} from "./cases.ts";
 import {
-  confirmInPerson, decideSurety, findSuretyIdentity, getConfirmation, handoffSurety,
-  markBondSigned, nominateSurety, replaceSurety, respondToConfirmation,
+  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety,
+  markBondSigned, nominateSurety, replaceSurety, retrySuretyReview,
 } from "./sureties.ts";
 import {type Account, type Database, connect, isInput, requireRegistrar, WorkflowError} from "./support.ts";
 
 const operations = {
   registrarSession: (account: Account) => ({uid: account.uid, name: requireRegistrar(account), email: account.email}),
   createCase, getCaseDetail, getDemoInboxCount, listCases, listInbox, resendAccess, unlockCase,
-  confirmInPerson, decideSurety, findSuretyIdentity, getConfirmation, handoffSurety,
-  markBondSigned, nominateSurety, replaceSurety, respondToConfirmation,
+  confirmInPerson, decideSurety, findSuretyIdentity, handoffSurety,
+  markBondSigned, nominateSurety, replaceSurety, retrySuretyReview,
 };
 
 const cors = {

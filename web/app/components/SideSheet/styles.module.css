@@ -1,0 +1,30 @@
+.drawer {
+  width: min(100vw, 32rem) !important;
+  max-width: 32rem !important;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.header {
+  padding: 1rem 4rem 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.footer {
+  flex: 0 0 auto;
+}

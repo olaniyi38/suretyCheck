@@ -1,0 +1,15 @@
+project_id = "suretycheck"
+[experimental]
+stack = true
+[auth]
+site_url = "http://localhost:5181"
+enable_anonymous_sign_ins = true
+enable_signup = true
+[auth.email]
+enabled = true
+[functions.workflow]
+verify_jwt = false
+
+# Keep the verified local database data compatible when linked to the hosted demo.
+[local.services.database]
+version = "17.12.0.006"

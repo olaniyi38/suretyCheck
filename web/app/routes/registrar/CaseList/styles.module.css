@@ -1,0 +1,308 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 56px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+}
+
+.breadcrumbIcon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.breadcrumbDivider {
+  color: var(--sc-muted-soft);
+}
+
+.breadcrumbCurrent {
+  color: var(--sc-ink);
+  font-weight: 600;
+}
+
+.actionIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.tabActive {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px 14px;
+  color: var(--sc-brand);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tabActive::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sc-brand);
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand);
+  font-size: 0.8125rem;
+}
+
+.liveNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 6px;
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sc-success-dot);
+}
+
+.tableCard {
+  overflow: hidden;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-shadow-card);
+}
+
+.tableScroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.chargeColumn {
+  width: 15%;
+}
+
+.defendantColumn {
+  width: 17%;
+}
+
+.courtColumn {
+  width: 16%;
+}
+
+.suretiesColumn {
+  width: 18%;
+}
+
+.statusColumn {
+  width: 15%;
+}
+
+.bailColumn {
+  width: 10%;
+}
+
+.controlColumn {
+  width: 170px;
+}
+
+.table th {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--sc-border);
+  color: var(--sc-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 28px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 24px;
+}
+
+.table td {
+  padding: 22px 20px;
+  vertical-align: middle;
+}
+
+.table tbody tr + tr td {
+  border-top: 1px solid var(--sc-border);
+}
+
+.row {
+  cursor: default;
+}
+
+.chargeNumber {
+  color: var(--sc-brand);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.defendant {
+  color: var(--sc-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.court {
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.progressLabel {
+  color: var(--sc-ink-soft);
+  font-size: 0.875rem;
+}
+
+.bail {
+  color: var(--sc-ink-soft);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.control {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tableFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  border-top: 1px solid var(--sc-border);
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+}
+
+.footerNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footerIcon {
+  width: 15px;
+  height: 15px;
+}
+
+.disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-subtle);
+  color: var(--sc-ink-soft);
+}
+
+.disclaimerIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.disclaimerText {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 24px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-surface);
+  text-align: center;
+}
+
+.emptyIcon {
+  width: 30px;
+  height: 30px;
+  color: var(--sc-brand);
+}
+
+.emptyTitle {
+  margin: 4px 0 0;
+  color: var(--sc-ink);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.emptyText {
+  margin: 0 0 10px;
+  color: var(--sc-muted);
+  font-size: 0.9375rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

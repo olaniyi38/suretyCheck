@@ -1,0 +1,163 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 22px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--sc-brand);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.summaryColumn {
+  display: flex;
+  flex-direction: column;
+}
+
+.slotsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.slotsTitle {
+  margin: 0;
+  color: var(--sc-ink);
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.slotsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.followNote {
+  margin: 4px 0 0;
+  color: var(--sc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.demoNote {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.statusPage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 46px;
+}
+
+.statusCard {
+  width: 100%;
+  padding: 22px 20px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-shadow-card);
+}
+
+.statusMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand);
+}
+
+.statusIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.statusTitle {
+  margin: 18px 0 0;
+  color: var(--sc-ink);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.statusText {
+  margin: 8px 0 0;
+  color: var(--sc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.closedCard {
+  padding: 22px 20px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-shadow-card);
+}
+
+.closedTitle {
+  margin: 0;
+  color: var(--sc-ink);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.closedText {
+  margin: 8px 0 0;
+  color: var(--sc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding-top: 30px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+  }
+
+  .summaryColumn {
+    position: sticky;
+    top: 28px;
+  }
+
+  .slotsTitle {
+    font-size: 1.625rem;
+  }
+
+  .statusPage {
+    padding-top: 64px;
+  }
+
+  .statusCard {
+    max-width: 430px;
+    padding: 26px;
+  }
+
+  .closedCard {
+    padding: 26px;
+  }
+}

@@ -1,0 +1,14 @@
+.note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--sc-muted);
+  font-size: 1rem;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}

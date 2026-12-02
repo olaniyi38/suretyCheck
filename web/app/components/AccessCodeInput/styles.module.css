@@ -1,0 +1,43 @@
+.code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.slot {
+  height: 56px;
+  min-width: 0;
+  border: 1px solid var(--sc-border-strong);
+  border-radius: var(--sc-radius-control);
+  background: var(--sc-surface);
+  color: var(--sc-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot:focus-visible {
+  outline: none;
+  border-color: var(--sc-brand);
+  box-shadow: 0 0 0 3px var(--sc-brand-soft);
+}
+
+.slot:disabled {
+  background: var(--sc-subtle);
+  color: var(--sc-muted);
+}
+
+.invalid {
+  border-color: var(--sc-danger);
+}
+
+@media (max-width: 380px) {
+  .code {
+    gap: 6px;
+  }
+
+  .slot {
+    height: 48px;
+  }
+}

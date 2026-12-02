@@ -1,0 +1,16 @@
+.content {
+  width: 95%;
+  /* Match the right-panel card width from the design */
+  max-width: 30rem;
+  padding: 1.75rem 1.75rem 1.5rem;
+  border-radius: 0.75rem;
+}
+
+/* Override the shadcn default overlay (bg-black/10 is barely visible).
+   :global is intentional — the overlay is rendered in a portal outside
+   the component tree, so a scoped selector can't reach it. All dialogs
+   in this app go through <Modal>, so the global scope is acceptable. */
+:global([data-slot="dialog-overlay"]) {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}

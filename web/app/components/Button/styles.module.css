@@ -1,0 +1,7 @@
+.button {
+  /* Thicker than the shadcn default (h-8 / 32px) — bumped to 44px */
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}

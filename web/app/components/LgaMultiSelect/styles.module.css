@@ -1,0 +1,158 @@
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--sc-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.required {
+  margin-left: 3px;
+  color: var(--sc-danger);
+}
+
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--sc-border-strong);
+  border-radius: var(--sc-radius-control);
+  background: var(--sc-surface);
+}
+
+.area:focus-within {
+  border-color: var(--sc-brand);
+  box-shadow: 0 0 0 3px var(--sc-brand-soft);
+}
+
+.areaInvalid {
+  border-color: var(--sc-danger);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 8px 4px 10px;
+  border-radius: 6px;
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--sc-brand);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--sc-brand);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.chipIcon {
+  width: 13px;
+  height: 13px;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--sc-muted);
+}
+
+.searchInput {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--sc-ink);
+  font-size: 0.9375rem;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--sc-muted-soft);
+}
+
+.listbox {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 240px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-control);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-shadow-popover);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-ink);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.optionActive {
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand-ink);
+}
+
+.checkIcon {
+  width: 15px;
+  height: 15px;
+  color: var(--sc-brand);
+}
+
+.emptyOption {
+  padding: 12px 10px;
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--sc-muted);
+  font-size: 0.8125rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--sc-danger);
+  font-size: 0.8125rem;
+}

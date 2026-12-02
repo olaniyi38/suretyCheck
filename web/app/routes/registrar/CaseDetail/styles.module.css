@@ -1,0 +1,212 @@
+.page {
+  width: 100%;
+  max-width: 77rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 3rem) 1rem;
+  color: var(--foreground);
+}
+
+.back,
+.reportLink {
+  color: var(--sc-brand);
+  font-weight: 600;
+}
+.reportLink {
+  border: 1px solid var(--sc-brand);
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.9rem;
+}
+.caseHeader,
+.sectionTitle,
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.caseHeader {
+  margin: 2rem 0 1.6rem;
+}
+.page h1 {
+  margin: 0.45rem 0;
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  font-weight: 700;
+}
+.page h2 {
+  font-size: 1.45rem;
+  font-weight: 650;
+}
+.page h3 {
+  font-weight: 650;
+}
+.card h4 {
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+.summary,
+.stages,
+.card {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  margin: 1.2rem 0;
+}
+
+.summary,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+
+.summary {
+  padding: 1.25rem;
+}
+.summary dt,
+.facts dt,
+.muted {
+  color: var(--muted-foreground);
+}
+.summary dd,
+.facts dd {
+  margin: 0.2rem 0;
+  font-weight: 550;
+}
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 0.9rem 1.2rem;
+  background: var(--muted);
+}
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted-foreground);
+}
+.stages li span {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.stages li[aria-current] span {
+  background: var(--sc-brand);
+  color: var(--primary-foreground);
+  border-color: var(--sc-brand);
+}
+@media (min-width: 48rem) {
+  .stages li + li::before {
+    content: "";
+    width: 3rem;
+    height: 1px;
+    margin-right: 0.65rem;
+    background: var(--border);
+  }
+}
+.stages li[aria-current] {
+  color: var(--sc-brand);
+  font-weight: 650;
+}
+
+.sectionTitle {
+  margin-top: 2rem;
+}
+.card {
+  overflow: hidden;
+}
+.cardHeader {
+  padding: 1rem 1.25rem;
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.cardBody {
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.cardBody > :empty {
+  display: none;
+}
+.evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.facts {
+  flex: 1 1 20rem;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+}
+.photo {
+  width: 6rem;
+  height: 7rem;
+  object-fit: contain;
+  border-radius: 0.65rem;
+  background: var(--muted);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.nomination,
+.dialogForm {
+  display: grid;
+  gap: 1rem;
+}
+.nomination {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--sc-shadow-card);
+}
+.nomination h3 {
+  font-size: 1.45rem;
+}
+.nominationFields {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+.emptySlot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  gap: 1rem;
+}
+.dialog {
+  max-width: min(32rem, calc(100% - 2rem));
+}
+.dialogForm label {
+  display: grid;
+  gap: 0.5rem;
+}
+.dialogForm textarea,
+.dialogForm select {
+  border: 1px solid var(--border);
+  padding: 0.55rem;
+  border-radius: 0.6rem;
+  width: 100%;
+}
+.dialogForm .checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+.dialogForm .checkbox input {
+  margin-top: 0.3rem;
+}

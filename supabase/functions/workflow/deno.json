@@ -1,0 +1,7 @@
+{
+  "nodeModulesDir": "none",
+  "lock": false,
+  "imports": {
+    "postgres": "npm:postgres@3.4.8"
+  }
+}

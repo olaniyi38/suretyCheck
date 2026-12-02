@@ -1,0 +1,19 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px dashed var(--sc-attention-border);
+  border-radius: 999px;
+  background: var(--sc-attention-soft);
+  color: var(--sc-attention);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.icon {
+  width: 12px;
+  height: 12px;
+}

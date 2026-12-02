@@ -1,0 +1,59 @@
+.card {
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  box-shadow: var(--sc-shadow-card);
+  padding: 30px 32px 32px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.title {
+  margin: 0;
+  color: var(--sc-brand);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.description {
+  margin: 0;
+  color: var(--sc-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.body {
+  margin-top: 28px;
+}
+
+@media (max-width: 720px) {
+  .card {
+    padding: 22px 20px 24px;
+  }
+}

@@ -1,7 +1,10 @@
 .DS_Store
 .env
-/node_modules/
+.env.*
+!.env.example
+node_modules/
+web/dist/
 
-# React Router
-/.react-router/
-/build/
+.secret.local
+/.vscode/
+.vercel/

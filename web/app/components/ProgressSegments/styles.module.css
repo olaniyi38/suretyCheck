@@ -1,0 +1,16 @@
+.segments {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.segment {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sc-progress-track);
+}
+
+.accepted {
+  background: var(--sc-success-dot);
+}

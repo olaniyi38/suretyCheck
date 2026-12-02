@@ -1,0 +1,236 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--sc-canvas);
+}
+
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--sc-border);
+  background: var(--sc-surface);
+}
+
+.topBarInner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  max-width: 1440px;
+  height: 80px;
+  margin: 0 auto;
+  padding: 0 44px;
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.demoChip {
+  padding: 3px 9px;
+  border: 1px solid var(--sc-border);
+  border-radius: 6px;
+  color: var(--sc-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.navItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navItemActive {
+  color: var(--sc-brand);
+}
+
+.navIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.accountGroup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.inboxGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inboxButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.inboxButton:disabled {
+  cursor: not-allowed;
+}
+
+.inboxIcon {
+  width: 16px;
+  height: 16px;
+  color: var(--sc-brand);
+}
+
+.inboxCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand);
+  font-size: 0.8125rem;
+}
+
+.divider {
+  width: 1px;
+  height: 36px;
+  background: var(--sc-border);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--sc-border);
+  border-radius: 50%;
+  background: var(--sc-subtle);
+  color: var(--sc-ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.accountName {
+  color: var(--sc-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.accountRole {
+  color: var(--sc-muted);
+  font-size: 0.8125rem;
+}
+
+.signOut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-muted);
+}
+
+.signOut:hover {
+  background: var(--sc-subtle);
+  color: var(--sc-ink);
+}
+
+.signOut:focus-visible {
+  outline: 2px solid var(--sc-brand);
+  outline-offset: 2px;
+}
+
+.signOutIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 44px 56px;
+}
+
+.footer {
+  border-top: 1px solid var(--sc-border);
+}
+
+.footerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 44px;
+  color: var(--sc-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 1100px) {
+  .topBarInner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 20px;
+    gap: 12px 20px;
+  }
+
+  .main {
+    padding: 24px 20px 48px;
+  }
+
+  .footerInner {
+    padding: 20px;
+  }
+
+  .inboxGroup {
+    display: none;
+  }
+}

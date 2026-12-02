@@ -1,0 +1,79 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+}
+
+.summary {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.controls,
+.pageNumbers {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chevronButton,
+.pageButton,
+.activePage {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.chevronButton {
+  width: 2rem;
+}
+
+.chevronButton svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.chevronButton:hover:not(:disabled),
+.pageButton:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.activePage {
+  border-color: var(--identiko-primary);
+  background: var(--identiko-primary);
+  color: var(--card);
+}
+
+.chevronButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 600px) {
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

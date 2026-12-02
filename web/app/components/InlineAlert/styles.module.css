@@ -1,0 +1,55 @@
+.alert {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--sc-radius-control);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.message {
+  color: inherit;
+}
+
+.attention {
+  border-color: var(--sc-attention-border);
+  border-left: 4px solid var(--sc-attention);
+  background: var(--sc-attention-soft);
+  color: var(--sc-attention);
+}
+
+.attention .message {
+  color: var(--sc-attention);
+}
+
+.danger {
+  border-color: var(--sc-danger-border);
+  background: var(--sc-danger-soft);
+  color: var(--sc-danger);
+}
+
+.info {
+  border-color: var(--sc-border);
+  background: var(--sc-subtle);
+  color: var(--sc-ink-soft);
+}

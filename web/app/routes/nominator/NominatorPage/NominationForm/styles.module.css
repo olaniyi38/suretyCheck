@@ -1,0 +1,62 @@
+.formCard {
+  padding: 20px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-shadow-card);
+  scroll-margin-block: 20px;
+}
+
+.formTitle {
+  margin: 0;
+  color: var(--sc-ink);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.formDescription {
+  margin: 12px 0 0;
+  color: var(--sc-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.lookupResult:empty {
+  margin-top: -16px;
+}
+
+.identity {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-card);
+}
+
+.identity dt {
+  color: var(--sc-muted);
+  font-size: 0.8125rem;
+}
+
+.identity dd {
+  margin: 2px 0 0;
+  color: var(--sc-ink);
+  font-weight: 600;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 4px;
+}

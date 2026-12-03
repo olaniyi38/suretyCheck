@@ -74,55 +74,6 @@
   margin-left: auto;
 }
 
-.inboxGroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.inboxButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--sc-ink);
-  font-size: 0.875rem;
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-.inboxButton:disabled {
-  cursor: not-allowed;
-}
-
-.inboxIcon {
-  width: 16px;
-  height: 16px;
-  color: var(--sc-brand);
-}
-
-.inboxCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--sc-brand-soft);
-  color: var(--sc-brand);
-  font-size: 0.8125rem;
-}
-
-.divider {
-  width: 1px;
-  height: 36px;
-  background: var(--sc-border);
-}
-
 .account {
   display: flex;
   align-items: center;
@@ -228,9 +179,5 @@
 
   .footerInner {
     padding: 20px;
-  }
-
-  .inboxGroup {
-    display: none;
   }
 }

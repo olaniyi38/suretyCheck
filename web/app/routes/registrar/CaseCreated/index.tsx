@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from "react-router"
 import { useEffect, useState } from "react"
-import { Building2, CheckCircle2, ChevronRight, Inbox } from "lucide-react"
+import { Building2, CheckCircle2, ChevronRight } from "lucide-react"
 import { buttonVariants } from "~/shadcn/ui/button"
 import { cn } from "~/lib/utils"
 import CopyField, { CopyFieldKind } from "~/components/CopyField"
@@ -68,16 +68,6 @@ const CaseCreated = () => {
         </div>
 
         <div className={styles.actions}>
-          <Link
-            to="/app/inbox"
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              styles.actionLink,
-            )}
-          >
-            <Inbox className={styles.actionIcon} aria-hidden="true" /> Demo
-            inbox
-          </Link>
           <Link
             to={`/app/cases/${created.caseId}`}
             className={cn(

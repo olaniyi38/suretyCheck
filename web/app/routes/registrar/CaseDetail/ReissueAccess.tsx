@@ -3,21 +3,23 @@ import Spinner from "~/components/Spinner"
 import Button from "~/components/Button"
 import CopyField, { CopyFieldKind } from "~/components/CopyField"
 import Modal from "~/components/Modal"
+import { getNominatorAccessMessage } from "~/lib/nominatorAccess"
 import { review } from "~/services/repository"
+import type { CaseNominator } from "~/types/documents"
 import { DialogDescription, DialogTitle } from "~/shadcn/ui/dialog"
 import styles from "./styles.module.css"
 
 interface Props {
   caseId: string
-  hasNominator: boolean
+  nominator?: CaseNominator
   onChanged: () => void
 }
 
-export default function ReissueAccess({ caseId, hasNominator, onChanged }: Props) {
+export default function ReissueAccess({ caseId, nominator, onChanged }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const [receipt, setReceipt] = useState<{ link: string; accessCode: string }>()
+  const [receipt, setReceipt] = useState<{ link: string; accessCode: string; deliveryMessage: string }>()
 
   const handleOpen = useCallback(() => setOpen(true), [])
   const handleDismiss = useCallback(() => {
@@ -33,12 +35,12 @@ export default function ReissueAccess({ caseId, hasNominator, onChanged }: Props
     const request = review.reissueAccess(caseId)
     request.then(({ token, accessCode }) => {
       const link = new URL(`/n/${token}`, window.location.origin).href
-      setReceipt({ link, accessCode })
+      setReceipt({ link, accessCode, deliveryMessage: getNominatorAccessMessage(nominator) })
       onChanged()
     }).catch((error: unknown) => {
       setError(error instanceof Error ? error.message : "Could not reissue access. Try again.")
     }).finally(() => setBusy(false))
-  }, [busy, caseId, onChanged, receipt])
+  }, [busy, caseId, nominator, onChanged, receipt])
 
   return (
     <>
@@ -49,9 +51,7 @@ export default function ReissueAccess({ caseId, hasNominator, onChanged }: Props
             <DialogTitle>{receipt ? "New nominator access" : "Reissue nominator access?"}</DialogTitle>
             <DialogDescription>
               {receipt
-                ? hasNominator
-                  ? "Share the new link and code with the nominator."
-                  : "Share the new link and code with anyone who needs access."
+                ? receipt.deliveryMessage
                 : "This replaces the old link and code and ends any unlocked nominator sessions."}
             </DialogDescription>
             {receipt && (

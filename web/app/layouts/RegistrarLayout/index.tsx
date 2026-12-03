@@ -3,34 +3,28 @@ import LoadingState from "~/components/LoadingState"
 import { useWorkflowRefresh } from "~/hooks/useWorkflowRefresh"
 import { isLocalSupabase } from "~/lib/supabase"
 import { Form, NavLink, Outlet, useLoaderData, useLocation, useNavigation } from "react-router"
-import { FileText, Inbox, LogOut } from "lucide-react"
+import { FileText, LogOut } from "lucide-react"
 import BrandLogo from "~/components/BrandLogo"
 import { getInitials } from "~/lib/format"
 import { requireRegistrar } from "~/services/auth"
-import { repository } from "~/services/repository"
 import type { RegistrarSession } from "~/types/views"
 import styles from "./styles.module.css"
 
 export interface RegistrarLayoutData {
   session: RegistrarSession
-  inboxCount: number
 }
 
 /**
  * Guards the registrar area and supplies the header data.
  *
- * @return The signed-in session and the inbox badge count.
+ * @return The signed-in session.
  */
 export function registrarLayoutLoader(): Promise<RegistrarLayoutData> {
-  return requireRegistrar().then((session) =>
-    repository
-      .getDemoInboxCount()
-      .then((inboxCount) => ({ session, inboxCount })),
-  )
+  return requireRegistrar().then((session) => ({ session }))
 }
 
 const RegistrarLayout = () => {
-  const { session, inboxCount } = useLoaderData<RegistrarLayoutData>()
+  const { session } = useLoaderData<RegistrarLayoutData>()
   useWorkflowRefresh()
 
   const navigation = useNavigation()
@@ -61,16 +55,6 @@ const RegistrarLayout = () => {
           </nav>
 
           <div className={styles.accountGroup}>
-            <span className={styles.inboxGroup}>
-              <NavLink className={styles.inboxButton} to="/app/inbox">
-                <Inbox className={styles.inboxIcon} aria-hidden="true" />
-                Demo inbox
-                <span className={styles.inboxCount}>{inboxCount}</span>
-              </NavLink>
-            </span>
-
-            <span className={styles.divider} aria-hidden="true" />
-
             <span className={styles.account}>
               <span className={styles.avatar} aria-hidden="true">
                 {getInitials(session.name)}

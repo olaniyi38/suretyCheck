@@ -10,12 +10,10 @@ import { isLocalSupabase } from "~/lib/supabase"
 import { DEMO_REGISTRAR } from "~/services/auth"
 import { AlertTone } from "~/types/enums"
 import type { LoginActionData } from "./action"
+import { HACKATHON_REGISTRAR } from "./hackathonRegistrar"
 import styles from "./styles.module.css"
 
-const INITIAL_VALUES = {
-  email: isLocalSupabase ? DEMO_REGISTRAR.email : "",
-  password: isLocalSupabase ? DEMO_REGISTRAR.password : "",
-}
+const INITIAL_VALUES = isLocalSupabase ? DEMO_REGISTRAR : HACKATHON_REGISTRAR
 
 const MISSING_FIELDS_MESSAGE = "Enter your email and password."
 
@@ -88,9 +86,7 @@ const Login = () => {
           </Button>
         </Form>
 
-        {isLocalSupabase && <p className={styles.demoHint}>
-          Demo: {DEMO_REGISTRAR.email} / {DEMO_REGISTRAR.password}
-        </p>}
+        <p className={styles.demoHint}>Demo sign-in details are already filled in.</p>
       </div>
     </main>
   )

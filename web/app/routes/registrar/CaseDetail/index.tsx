@@ -99,7 +99,7 @@ export default function CaseDetail() {
           <p className={styles.muted}>{getCourtLabel(caseDocument.court)}</p>
         </div>
         <div className={styles.actions}>
-          {!closed && <ReissueAccess key={caseDocument.id} caseId={caseDocument.id} hasNominator={Boolean(caseDocument.nominator)} onChanged={handleChanged} />}
+          {!closed && <ReissueAccess key={caseDocument.id} caseId={caseDocument.id} nominator={caseDocument.nominator} onChanged={handleChanged} />}
           {!closed && (
             <RemoveNominator
               caseId={caseDocument.id}

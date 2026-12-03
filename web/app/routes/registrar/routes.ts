@@ -2,7 +2,6 @@ import LoadingState from "~/components/LoadingState"
 import { redirect, type RouteObject, type ShouldRevalidateFunctionArgs } from "react-router"
 import CaseDetail, { caseDetailLoader } from "./CaseDetail"
 import VerificationReport from "./VerificationReport"
-import DemoInbox, { demoInboxLoader } from "./DemoInbox"
 import RouteError from "~/components/RouteError"
 import RegistrarLayout, { registrarLayoutLoader } from "~/layouts/RegistrarLayout"
 import CaseCreated from "./CaseCreated"
@@ -42,7 +41,7 @@ export const registrarRoutes: RouteObject = {
       index: true,
       loader: () => redirect("/app/cases"),
     },
-    { path: "inbox", Component: DemoInbox, loader: demoInboxLoader },
+    { path: "inbox", loader: () => redirect(CASE_LIST_PATH) },
     {
       path: "cases",
       children: [

@@ -1,6 +1,5 @@
 import { useRevalidator, useRouteError } from "react-router"
 import Button from "~/components/Button"
-import DemoModeNote from "~/components/DemoModeNote"
 import styles from "./styles.module.css"
 
 const MESSAGE = "We couldn’t load this surety request. Try again."
@@ -27,7 +26,6 @@ export default function LoadFailure({ message = MESSAGE }: Props) {
           {retrying ? "Retrying…" : "Try again"}
         </Button>
       </section>
-      <DemoModeNote />
     </main>
   )
 }

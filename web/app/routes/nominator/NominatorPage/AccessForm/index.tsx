@@ -4,7 +4,6 @@ import { ChevronRight, Lock } from "lucide-react"
 import Spinner from "~/components/Spinner"
 import AccessCodeInput from "~/components/AccessCodeInput"
 import Button from "~/components/Button"
-import DemoModeNote from "~/components/DemoModeNote"
 import InlineAlert from "~/components/InlineAlert"
 import { AlertTone, NominatorIntent, UnlockResultKind } from "~/types/enums"
 import type { UnlockResult } from "~/types/views"
@@ -97,10 +96,6 @@ const AccessForm = ({ attemptsLeft, unlockResult }: AccessFormProps) => {
           <p className={styles.attemptsHint}>{attemptsLeft} attempts left.</p>
         )}
       </section>
-
-      <div className={styles.accessDemoNote}>
-        <DemoModeNote />
-      </div>
     </div>
   )
 }

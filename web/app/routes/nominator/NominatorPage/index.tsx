@@ -2,7 +2,6 @@ import { Fragment, useCallback, useEffect, useState } from "react"
 import { useActionData, useLoaderData, useParams } from "react-router"
 import { Lock } from "lucide-react"
 import CaseSummaryCard from "~/components/CaseSummaryCard"
-import DemoModeNote from "~/components/DemoModeNote"
 import SuretySlotCard from "~/components/SuretySlotCard"
 import { useWorkflowRefresh } from "~/hooks/useWorkflowRefresh"
 import { getSlotActionLabel } from "~/lib/status"
@@ -59,7 +58,6 @@ const NominatorPage = () => {
           <h1 className={styles.statusTitle}>This link has expired</h1>
           <p className={styles.statusText}>Contact the registry.</p>
         </section>
-        <DemoModeNote />
       </div>
     )
   }
@@ -74,7 +72,6 @@ const NominatorPage = () => {
           <h1 className={styles.statusTitle}>Too many attempts</h1>
           <p className={styles.statusText}>Ask the registry for new access.</p>
         </section>
-        <DemoModeNote />
       </div>
     )
   }
@@ -98,9 +95,6 @@ const NominatorPage = () => {
             The bond has been signed. This link no longer works.
           </p>
         </section>
-        <div className={styles.demoNote}>
-          <DemoModeNote />
-        </div>
       </div>
     )
   }
@@ -120,7 +114,6 @@ const NominatorPage = () => {
           </div>
           <div className={styles.slotsColumn}>
             <NominatorDetailsForm errors={errors} />
-            <div className={styles.demoNote}><DemoModeNote /></div>
           </div>
         </div>
       </div>
@@ -187,10 +180,6 @@ const NominatorPage = () => {
           <p className={styles.followNote}>
             You can follow progress here. The court registry makes the final decision.
           </p>
-
-          <div className={styles.demoNote}>
-            <DemoModeNote />
-          </div>
         </div>
       </div>
     </div>

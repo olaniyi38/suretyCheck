@@ -12,6 +12,7 @@ import type {
   NominatorSlotView,
 } from "~/types/views"
 import { formatBailDate, formatLagosDateTime, formatNaira } from "./format"
+import { getNominatorAccessMessage } from "./nominatorAccess"
 import {
   getBailTerms,
   getCaseStatusLabel,
@@ -88,11 +89,7 @@ export function toCreatedCase(
     suretiesRequired: summary.suretiesRequired,
     nominatorLink: `${origin}/n/${token}`,
     accessCode,
-    deliveryMessage: caseDoc.nominator?.phone && caseDoc.nominator.email
-      ? "Request created. The demo inbox contains the nominator’s link by SMS and access code by email."
-      : caseDoc.nominator?.phone
-        ? "Request created. The demo inbox contains the nominator’s link by SMS. Share the access code separately."
-        : "Request created. Copy the link and access code to share access.",
+    deliveryMessage: getNominatorAccessMessage(caseDoc.nominator),
   }
 }
 

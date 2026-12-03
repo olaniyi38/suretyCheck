@@ -20,7 +20,7 @@ If you start a fresh local database, create a confirmed Supabase Auth user and a
 npm --prefix web run dev -- --host LAN_IP --port 5181
 ```
 
-Replace `LAN_IP` with your machine's address, or use `127.0.0.1` for host-only app testing. Open that address from your browser so copied links use the same origin. The registrar-only Demo inbox contains simulated links. Case records remain in the local Postgres database.
+Replace `LAN_IP` with your machine's address, or use `127.0.0.1` for host-only app testing. Open that address from your browser so copied links use the same origin. The backend logs simulated messages in the demo inbox for testing. Registrars share the link and code from the receipt. Case records remain in the local Postgres database.
 
 ## Verification
 
@@ -42,7 +42,7 @@ Setting the local `SUPABASE_DB_URL` also enables the expired-link check. Use `su
 
 Create a Free project, enable email/password and anonymous sign-ins, and enable signups so anonymous sessions can be created. Registrar authorization requires server-managed membership. Run `supabase login`, link the demo project, apply the migrations with `supabase db push --remote`, and deploy `supabase functions deploy workflow --use-api`. Store `LAGID_API_KEY` in Edge Function Secrets. The existing hosted demo already has a registrar. To add a registrar to another project, create a confirmed Auth user and add its user ID and display name to `suretycheck.registrars`.
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the hosted web build. Set the web host to serve `index.html` for client routes such as `/n/…`, `/s/…`, and `/app/cases/…`. Use approved test identities in the hosted demo.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the hosted web build. Set the web host to serve `index.html` for client routes such as `/n/…`, `/s/…`, and `/app/cases/…`. Use approved test identities in the hosted demo. The hosted hackathon sign-in form prefills the public demo registrar credentials and signs in through Supabase Auth.
 
 - [Supabase local development](https://supabase.com/docs/guides/local-development)
 - [Edge Functions quickstart](https://supabase.com/docs/guides/functions/quickstart)
